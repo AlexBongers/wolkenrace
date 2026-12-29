@@ -1,0 +1,9 @@
+godot/.godot/
+blender/*.blend
+blender/*.blend1
+blender/textures/
+blender/__pycache__/
+tools/__pycache__/
+dist/*.apk
+dist/*.idsig
+.DS_Store

@@ -1,0 +1,40 @@
+shader_type canvas_item;
+
+// Crisp radial Nintendo-style speedlines around screen edges!
+// Zero texture lookups -> ultra-fast on mobile Adreno 619!
+uniform float intensity : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 tint_color : source_color = vec4(1.0, 0.98, 0.92, 1.0);
+uniform float rainbow_mix : hint_range(0.0, 1.0) = 0.0;
+
+float hash1(float n) {
+	return fract(sin(n * 127.1) * 43758.5453123);
+}
+
+vec3 rainbow_palette(float t) {
+	return 0.58 + 0.42 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+}
+
+void fragment() {
+	if (intensity <= 0.005) {
+		COLOR = vec4(0.0);
+	} else {
+		vec2 p = (UV - vec2(0.5)) * vec2(1.78, 1.0);
+		float r = length(p);
+		float ang = atan(p.y, p.x);
+
+		// Angular ray buckets with fast flickering streaks rushing outward
+		float sector = floor((ang + 3.14159265) * 14.0);
+		float frac_s = fract((ang + 3.14159265) * 14.0);
+		float h = hash1(sector + floor(TIME * 14.0) * 0.13);
+		float h2 = hash1(sector * 3.7 + 19.3);
+
+		float needle = smoothstep(0.42, 0.50, frac_s) * (1.0 - smoothstep(0.50, 0.58, frac_s));
+		float radial_start = mix(0.52, 0.34, intensity) + h * 0.18;
+		float radial_mask = smoothstep(radial_start, radial_start + 0.24, r);
+		float pulse = 0.45 + 0.55 * sin(r * 16.0 - TIME * 28.0 + h2 * 6.28);
+
+		float alpha = needle * radial_mask * pulse * intensity * 0.68;
+		vec3 col = mix(tint_color.rgb, rainbow_palette(ang * 0.15915 + TIME * 0.4), rainbow_mix);
+		COLOR = vec4(col, clamp(alpha, 0.0, 0.72));
+	}
+}
