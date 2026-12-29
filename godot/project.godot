@@ -30,7 +30,7 @@ common/max_physics_steps_per_frame=4
 [rendering]
 
 renderer/rendering_method="forward_plus"
-renderer/rendering_method.mobile="mobile"
+renderer/rendering_method.mobile="gl_compatibility"
 scaling_3d/mode.mobile=0
 scaling_3d/scale.mobile=0.72
 textures/vram_compression/import_etc2_astc=true

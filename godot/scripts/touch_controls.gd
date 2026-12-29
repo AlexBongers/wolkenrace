@@ -1,15 +1,14 @@
 extends CanvasLayer
 class_name TouchControls
 
-# Kid-friendly Multi-Touch Controls for Samsung Galaxy Tab A9+!
-# - Left half: smooth floating Virtual Thumbstick (left/right + up/down in Free mode,
-#   or horizontal steering in Simple mode).
-# - Bottom-right: big sparkling Vleugelslag / Boost button!
-# - Auto-shows on touch devices (or when screen is touched), auto-hides if Bluetooth gamepad connected.
+# Lean, zero-allocation Multi-Touch Controls for Samsung Galaxy Tab A9+!
+# - Left half: floating virtual thumbstick (Free 3D or Simple horizontal mode)
+# - Bottom-right: big sparkling Vleugelslag / Boost button (cached StyleBoxes!)
+# - Top-right: crisp Pause circle ('II')
 
 signal pause_pressed()
 
-var steer_vector: Vector2 = Vector2.ZERO  # x = left/right (-1..1), y = down/up (-1..1, +1 = up!)
+var steer_vector: Vector2 = Vector2.ZERO
 var boost_held: bool = false
 var boost_just_pressed: bool = false
 
@@ -23,8 +22,11 @@ var _stick_radius: float = 72.0
 
 var _boost_btn: PanelContainer
 var _boost_touch_id: int = -1
-var _boost_fill_bar: ColorRect
 var _pause_btn: Button
+
+var _sb_boost_ready: StyleBoxFlat
+var _sb_boost_cool: StyleBoxFlat
+var _was_boost_ready: bool = true
 
 var _enabled_for_gameplay: bool = false
 var _simple_mode: bool = false
@@ -33,6 +35,8 @@ var _force_preview: bool = false
 
 func _ready() -> void:
 	layer = 12
+	_sb_boost_ready = _make_circle_style(Color(1.0, 0.72, 0.14, 0.92), Color(1.0, 0.98, 0.86), 5, 74)
+	_sb_boost_cool = _make_circle_style(Color(0.58, 0.56, 0.64, 0.65), Color(0.86, 0.86, 0.92, 0.70), 5, 74)
 	_build_ui()
 	set_gameplay_visible(false)
 
@@ -43,7 +47,7 @@ func _make_circle_style(bg: Color, border: Color, border_w: int = 4, radius: int
 	sb.border_color = border
 	sb.set_border_width_all(border_w)
 	sb.set_corner_radius_all(radius)
-	sb.shadow_color = Color(0.06, 0.14, 0.34, 0.25)
+	sb.shadow_color = Color(0.06, 0.14, 0.34, 0.24)
 	sb.shadow_size = 0 if GameData.is_mobile_device() else 8
 	sb.shadow_offset = Vector2(0, 4)
 	return sb
@@ -55,7 +59,6 @@ func _build_ui() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 
-	# --- TOP RIGHT: Clean circular Pause button ('II') ---
 	_pause_btn = Button.new()
 	_pause_btn.text = "II"
 	_pause_btn.anchor_left = 1.0
@@ -74,7 +77,6 @@ func _build_ui() -> void:
 	_pause_btn.pressed.connect(func(): pause_pressed.emit())
 	_root.add_child(_pause_btn)
 
-	# --- BOTTOM LEFT: Floating Virtual Thumbstick ---
 	_stick_base = Panel.new()
 	_stick_base.size = Vector2(160, 160)
 	_stick_base.anchor_left = 0.0
@@ -86,20 +88,14 @@ func _build_ui() -> void:
 	_stick_base.offset_right = 214
 	_stick_base.offset_bottom = -56
 	_stick_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stick_base.add_theme_stylebox_override(
-		"panel",
-		_make_circle_style(Color(1.0, 1.0, 1.0, 0.22), Color(1.0, 1.0, 1.0, 0.74), 4, 80)
-	)
+	_stick_base.add_theme_stylebox_override("panel", _make_circle_style(Color(1.0, 1.0, 1.0, 0.22), Color(1.0, 1.0, 1.0, 0.74), 4, 80))
 	_root.add_child(_stick_base)
 
 	_stick_knob = Panel.new()
 	_stick_knob.size = Vector2(74, 74)
 	_stick_knob.position = Vector2(43, 43)
 	_stick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stick_knob.add_theme_stylebox_override(
-		"panel",
-		_make_circle_style(Color(0.32, 0.80, 1.0, 0.90), Color.WHITE, 4, 37)
-	)
+	_stick_knob.add_theme_stylebox_override("panel", _make_circle_style(Color(0.32, 0.80, 1.0, 0.90), Color.WHITE, 4, 37))
 	_stick_base.add_child(_stick_knob)
 
 	_stick_hint_lbl = Label.new()
@@ -114,7 +110,6 @@ func _build_ui() -> void:
 	_stick_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stick_base.add_child(_stick_hint_lbl)
 
-	# --- BOTTOM RIGHT: Big Joyful Sparkling Wing-Flap / Boost Button! ---
 	_boost_btn = PanelContainer.new()
 	_boost_btn.anchor_left = 1.0
 	_boost_btn.anchor_top = 1.0
@@ -127,10 +122,7 @@ func _build_ui() -> void:
 	_boost_btn.custom_minimum_size = Vector2(148, 148)
 	_boost_btn.pivot_offset = Vector2(74, 74)
 	_boost_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_boost_btn.add_theme_stylebox_override(
-		"panel",
-		_make_circle_style(Color(1.0, 0.72, 0.14, 0.90), Color(1.0, 0.98, 0.86), 5, 74)
-	)
+	_boost_btn.add_theme_stylebox_override("panel", _sb_boost_ready)
 	_root.add_child(_boost_btn)
 
 	var vb := VBoxContainer.new()
@@ -180,9 +172,9 @@ func set_boost_charge(charge_01: float) -> void:
 	if not _boost_btn:
 		return
 	var ready := charge_01 >= 0.25
-	var bg := Color(1.0, 0.72, 0.14, 0.92) if ready else Color(0.58, 0.56, 0.64, 0.65)
-	var border := Color(1.0, 0.98, 0.85) if ready else Color(0.86, 0.86, 0.92, 0.7)
-	_boost_btn.add_theme_stylebox_override("panel", _make_circle_style(bg, border, 5, 74))
+	if ready != _was_boost_ready:
+		_was_boost_ready = ready
+		_boost_btn.add_theme_stylebox_override("panel", _sb_boost_ready if ready else _sb_boost_cool)
 
 
 func is_touch_platform() -> bool:
@@ -195,7 +187,6 @@ func _refresh_visibility() -> void:
 	var has_pad := Input.get_connected_joypads().size() > 0
 	_root.visible = _enabled_for_gameplay and (_force_preview or (is_touch_platform() and not has_pad))
 	if _pause_btn:
-		# Keep pause button accessible on desktop/tablet even without full touch overlay!
 		_pause_btn.visible = _enabled_for_gameplay
 
 
@@ -224,7 +215,6 @@ func _input(event: InputEvent) -> void:
 		_root.visible = true
 	if not _root.visible:
 		return
-
 	if event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
 		if st.pressed:
@@ -239,9 +229,7 @@ func _input(event: InputEvent) -> void:
 func _handle_touch_down(idx: int, pos: Vector2) -> void:
 	if _pause_btn and _pause_btn.get_global_rect().grow(10.0).has_point(pos):
 		return
-
 	var vp_size := get_viewport().get_visible_rect().size
-	# Right half (or generous hit area around Boost button) -> Boost / Wing-flap!
 	if (_boost_btn and _boost_btn.get_global_rect().grow(42.0).has_point(pos)) or pos.x >= vp_size.x * 0.56:
 		if _boost_touch_id == -1:
 			_boost_touch_id = idx
@@ -249,14 +237,9 @@ func _handle_touch_down(idx: int, pos: Vector2) -> void:
 			boost_just_pressed = true
 			_boost_btn.scale = Vector2(0.90, 0.90)
 			return
-
-	# Left half -> Floating thumbstick!
 	if pos.x < vp_size.x * 0.56 and _stick_touch_id == -1:
 		_stick_touch_id = idx
-		var center_clamp := Vector2(
-			clampf(pos.x, 96.0, vp_size.x * 0.44),
-			clampf(pos.y, vp_size.y * 0.34, vp_size.y - 96.0)
-		)
+		var center_clamp := Vector2(clampf(pos.x, 96.0, vp_size.x * 0.44), clampf(pos.y, vp_size.y * 0.34, vp_size.y - 96.0))
 		_stick_origin = center_clamp
 		_stick_base.global_position = center_clamp - _stick_base.size * 0.5
 		_update_stick(pos)
@@ -272,7 +255,6 @@ func _handle_touch_up(idx: int) -> void:
 		_stick_touch_id = -1
 		steer_vector = Vector2.ZERO
 		_stick_knob.position = Vector2(43, 43)
-		# Gently return stick base to home corner
 		var vp_size := get_viewport().get_visible_rect().size
 		_stick_base.global_position = Vector2(54.0, vp_size.y - 216.0)
 	elif idx == _boost_touch_id:
@@ -286,10 +268,5 @@ func _update_stick(pos: Vector2) -> void:
 	if delta.length() > _stick_radius:
 		delta = delta.normalized() * _stick_radius
 	var norm := delta / _stick_radius
-	if norm.length() < 0.08:
-		steer_vector = Vector2.ZERO
-	else:
-		# Screen Y down -> game flight Y up (push thumb UP to fly UP!)
-		steer_vector = Vector2(norm.x, 0.0 if _simple_mode else -norm.y)
-	var visual_delta := Vector2(delta.x, 0.0 if _simple_mode else delta.y)
-	_stick_knob.position = Vector2(43, 43) + visual_delta
+	steer_vector = Vector2.ZERO if norm.length() < 0.08 else Vector2(norm.x, 0.0 if _simple_mode else -norm.y)
+	_stick_knob.position = Vector2(43, 43) + Vector2(delta.x, 0.0 if _simple_mode else delta.y)

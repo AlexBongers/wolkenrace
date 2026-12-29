@@ -67,6 +67,21 @@ func _ready() -> void:
 	add_child(_wind_player)
 
 
+func _exit_tree() -> void:
+	for p in _sfx_pool:
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
+	for mp in _music_players.values():
+		if is_instance_valid(mp):
+			(mp as AudioStreamPlayer).stop()
+			(mp as AudioStreamPlayer).stream = null
+	if _wind_player and is_instance_valid(_wind_player):
+		_wind_player.stop()
+		_wind_player.stream = null
+	_sfx_streams.clear()
+
+
 func _lin_to_db(v: float, base_db: float) -> float:
 	if v <= 0.004:
 		return -80.0
