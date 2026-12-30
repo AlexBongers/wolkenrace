@@ -1,12 +1,13 @@
-"""Build lean, ultra-detailed Pixar/Nintendo racing fairies in Blender 5.3 (v4 — Lean & Mean!):
-1) fairy_star.glb    - Sterrenvleugels (~12k tris, 4 body materials + 2 wing materials!)
-2) fairy_rainbow.glb - Regenboogvleugels (~13k tris, 4 body materials + 2 wing materials!)
+"""Build charming, expressive Pixar/Nintendo racing fairies in Blender 5.3 (v5 — Storybook Masterpiece!).
+1) fairy_star.glb    - Sterrenvleugels (~13k tris, 5 lean materials!)
+2) fairy_rainbow.glb - Regenboogvleugels (~14k tris, 5 lean materials!)
 
-Visual upgrades over v3:
-- Seamless sculpted sweeping curtain bangs (zero V-gap on forehead!)
-- Lush cohesive flowing wavy hair mane (no spiky tentacle gaps from behind!)
-- Warmer sunlit skin + bigger sparkling star-glint Disney eyes + sweeter smile
-- Unified 8-column Silk Outfit Atlas -> 4x fewer draw calls & 3x fewer triangles for locked 60 FPS!
+Visual upgrades in v5:
+- Softer, cuter Disney/Pixar heart-round head & matte-velvet warm sunlit skin (zero plastic shine!)
+- Seamless full princess curtain fringe & sculpted flowing S-wave hair (zero forehead/cap seams!)
+- Richer spun-gold (Star) & berry-orchid ombré (Rainbow) hairstyles with jewel tiara / leafy flower crown
+- Bodice jewel brooches, refined flower-petal gown & graceful silhouette
+- Calibrated metallic gold & iridescent stained-glass wings that shine in day, sunset & starlight!
 """
 import math
 import os
@@ -194,10 +195,10 @@ def create_curve_tube(
     return create_mesh_obj(name, bm, mat=mat, smooth=True)
 
 
-def create_sculpted_head(face_mat, outfit_mat, center_z: float = 1.36):
-    """Adorable sculpted Disney/Pixar fairy head with soft heart chin, cheeks & petite nose."""
+def create_sculpted_head(face_mat, outfit_mat, center_z: float = 1.35):
+    """Adorable Pixar/Nintendo stylized fairy head: fuller apple cheeks, softer rounder chin & petite nose."""
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=22, radius=0.235)
+    bmesh.ops.create_uvsphere(bm, u_segments=34, v_segments=24, radius=0.240)
     uv_layer = bm.loops.layers.uv.new("UVMap")
 
     for v in bm.verts:
@@ -205,20 +206,21 @@ def create_sculpted_head(face_mat, outfit_mat, center_z: float = 1.36):
         r_orig = max(1e-5, math.sqrt(x * x + y * y + z * z))
         nx, ny, nz = x / r_orig, y / r_orig, z / r_orig
 
-        z_s = z * 1.03
-        jaw_t = max(0.0, min(1.0, (-nz - 0.14) / 0.84))
-        x_scale = 1.0 - 0.18 * (jaw_t ** 1.35)
-        y_scale = 0.96 - 0.09 * (jaw_t ** 1.6)
-        cheek_bump = math.exp(-(((abs(nx) - 0.48) / 0.28) ** 2 + ((nz + 0.16) / 0.22) ** 2)) * 0.015 * max(0.0, ny)
-        chin_bump = math.exp(-((nx / 0.30) ** 2 + ((nz + 0.78) / 0.24) ** 2)) * 0.009 * max(0.0, ny)
-        eye_soft = -math.exp(-(((abs(nx) - 0.34) / 0.20) ** 2 + ((nz - 0.02) / 0.14) ** 2)) * 0.007 * max(0.0, ny)
-        nose_bump = math.exp(-((nx / 0.13) ** 2 + ((nz + 0.12) / 0.11) ** 2)) * 0.026 * max(0.0, ny ** 3)
-        lip_bump = math.exp(-((nx / 0.22) ** 2 + ((nz + 0.38) / 0.10) ** 2)) * 0.010 * max(0.0, ny ** 2)
+        # Rounder, cuter Pixar proportions (slightly wider cheeks, less pointy/egg jaw!)
+        z_s = z * 0.97
+        jaw_t = max(0.0, min(1.0, (-nz - 0.22) / 0.78))
+        x_scale = 1.04 - 0.13 * (jaw_t ** 1.45)
+        y_scale = 0.97 - 0.07 * (jaw_t ** 1.6)
+        cheek_bump = math.exp(-(((abs(nx) - 0.50) / 0.30) ** 2 + ((nz + 0.18) / 0.24) ** 2)) * 0.020 * max(0.0, ny)
+        chin_bump = math.exp(-((nx / 0.34) ** 2 + ((nz + 0.78) / 0.26) ** 2)) * 0.006 * max(0.0, ny)
+        eye_soft = -math.exp(-(((abs(nx) - 0.36) / 0.22) ** 2 + ((nz - 0.01) / 0.15) ** 2)) * 0.005 * max(0.0, ny)
+        nose_bump = math.exp(-((nx / 0.15) ** 2 + ((nz + 0.13) / 0.13) ** 2)) * 0.013 * max(0.0, ny ** 3)
+        lip_bump = math.exp(-((nx / 0.24) ** 2 + ((nz + 0.38) / 0.11) ** 2)) * 0.007 * max(0.0, ny ** 2)
 
         v.co = Vector((
-            x * x_scale + (cheek_bump * (1.0 if x >= 0 else -1.0) * 0.48),
+            x * x_scale + (cheek_bump * (1.0 if x >= 0 else -1.0) * 0.55),
             y * y_scale + cheek_bump + chin_bump + eye_soft + nose_bump + lip_bump,
-            z_s - chin_bump * 0.45 + center_z,
+            z_s - chin_bump * 0.30 + center_z,
         ))
 
     for f in bm.faces:
@@ -227,25 +229,26 @@ def create_sculpted_head(face_mat, outfit_mat, center_z: float = 1.36):
             dx, dy, dz = p.x, p.y, p.z - center_z
             if dy >= -0.02:
                 ang = math.atan2(dx, max(0.01, dy))
-                u = 0.5 + (ang / math.pi) * 0.96
-                v_uv = 0.5 + (dz / 0.48)
+                u = 0.5 + (ang / math.pi) * 0.94
+                v_uv = 0.5 + (dz / 0.45)
             else:
                 u = 0.04 if dx < 0 else 0.96
-                v_uv = 0.5 + (dz / 0.52)
+                v_uv = 0.5 + (dz / 0.48)
             loop[uv_layer].uv = (max(0.01, min(0.99, u)), max(0.01, min(0.99, v_uv)))
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     head_obj = create_mesh_obj("SculptedHead", bm, mat=face_mat, smooth=True)
 
+    # Delicate tapered fairy ears peeking cleanly through side hair
     ears = []
     for sx in (-1.0, 1.0):
         ear_pts = [
-            (0.205 * sx, -0.015, center_z - 0.025, 0.034),
-            (0.252 * sx, -0.038, center_z - 0.004, 0.025),
-            (0.305 * sx, -0.068, center_z + 0.026, 0.013),
-            (0.332 * sx, -0.086, center_z + 0.045, 0.003),
+            (0.215 * sx, -0.012, center_z - 0.020, 0.032),
+            (0.265 * sx, -0.034, center_z + 0.002, 0.024),
+            (0.320 * sx, -0.062, center_z + 0.032, 0.012),
+            (0.348 * sx, -0.080, center_z + 0.052, 0.003),
         ]
-        ears.append(create_curve_tube(f"FairyEar_{sx}", ear_pts, mat=outfit_mat, ring_segs=6, curve_res=3, flatness=0.52, atlas_col=0))
+        ears.append(create_curve_tube(f"FairyEar_{sx}", ear_pts, mat=outfit_mat, ring_segs=6, curve_res=3, flatness=0.50, atlas_col=0))
     return [head_obj] + ears
 
 
@@ -305,17 +308,17 @@ def create_sculpted_petal(name: str, length: float, max_width: float, flare_angl
 
     for r in range(rows + 1):
         t = r / rows
-        w_half = max_width * 0.5 * (math.sin(t * math.pi) ** 0.72) * (0.28 + 0.72 * (1.0 - 0.18 * t))
+        w_half = max_width * 0.5 * (math.sin(t * math.pi) ** 0.68) * (0.30 + 0.70 * (1.0 - 0.16 * t))
         if r == 0:
-            w_half = max_width * 0.22
+            w_half = max_width * 0.24
         elif r == rows:
             w_half = 0.004
-        rad_dist = waist_r + math.sin(flare) * (length * t) + curl_out * (t ** 2.6)
-        z_pos = waist_z - math.cos(flare) * (length * t) + curl_out * 0.28 * (t ** 3.0)
+        rad_dist = waist_r + math.sin(flare) * (length * t) + curl_out * (t ** 2.4)
+        z_pos = waist_z - math.cos(flare) * (length * t) + curl_out * 0.30 * (t ** 2.8)
         row_v = []
         for c in range(cols + 1):
             s = -1.0 + 2.0 * c / cols
-            cup = -0.022 * (1.0 - s * s) * math.sin(t * math.pi)
+            cup = -0.024 * (1.0 - s * s) * math.sin(t * math.pi)
             lx = s * w_half
             lr = rad_dist + cup
             ca, sa = math.cos(azim_rad), math.sin(azim_rad)
@@ -335,16 +338,16 @@ def create_sculpted_petal(name: str, length: float, max_width: float, flare_angl
     return create_mesh_obj(name, bm, mat=mat, smooth=True)
 
 
-def create_body_and_gown(outfit_mat, gold_mat, is_star: bool):
+def create_body_and_gown(outfit_mat, skin_mat, gold_mat, gem_mat, is_star: bool):
     parts = []
-    # Neck + chest (atlas col 0 = warm skin)
+    # Soft matte-velvet neck + collarbones (using skin_mat so zero plastic glare!)
     parts.append(_loft_body_rings("NeckChest", [
-        (1.16, 0.056, 0.054, -0.005),
-        (1.10, 0.053, 0.052,  0.000),
-        (1.04, 0.082, 0.068,  0.002),
-        (0.99, 0.145, 0.088,  0.005),
+        (1.15, 0.052, 0.050, -0.004),
+        (1.09, 0.050, 0.049,  0.000),
+        (1.03, 0.084, 0.066,  0.002),
+        (0.98, 0.145, 0.088,  0.005),
         (0.92, 0.138, 0.098,  0.010),
-    ], outfit_mat, atlas_col=0))
+    ], skin_mat, atlas_col=0))
 
     # Fitted sweetheart bodice (atlas col 1)
     parts.append(_loft_body_rings("Bodice", [
@@ -356,7 +359,7 @@ def create_body_and_gown(outfit_mat, gold_mat, is_star: bool):
         (0.62, 0.145, 0.106, -0.002),
     ], outfit_mat, atlas_col=1, sweetheart_top=True))
 
-    # Sweetheart neckline & waist sash in gleaming metallic gold
+    # Sweetheart neckline trim, chest brooch & waist sash in metallic gold
     neck_pts = []
     for i in range(11):
         t = -1.0 + 2.0 * i / 10.0
@@ -365,17 +368,24 @@ def create_body_and_gown(outfit_mat, gold_mat, is_star: bool):
         neck_pts.append((0.140 * math.sin(ang), 0.098 * math.cos(ang) + 0.010, 0.968 + dip * max(0.0, math.cos(ang)), 0.012))
     parts.append(create_curve_tube("NeckTrim", neck_pts, mat=gold_mat, ring_segs=6, curve_res=3))
 
+    # Radiant bodice centerpiece brooch!
+    if is_star:
+        parts.append(create_star_3d("BodiceBrooch", outer_r=0.044, inner_r=0.019, thickness=0.020, location=(0.0, 0.114, 0.930), mat=gem_mat))
+    else:
+        parts.append(create_uv_sphere("BodiceBrooch", radius=0.030, segments=12, rings=8, scale=(1.05, 0.55, 1.25), location=(0.0, 0.114, 0.930), mat=gem_mat))
+        parts.append(create_torus("BroochBezel", major_radius=0.033, minor_radius=0.006, major_seg=14, minor_seg=5, location=(0.0, 0.112, 0.930), rotation=(math.radians(90), 0.0, 0.0), mat=gold_mat))
+
     waist_pts = [(0.118 * math.sin(2.0 * math.pi * i / 12.0), 0.092 * math.cos(2.0 * math.pi * i / 12.0) + 0.002, 0.725, 0.019) for i in range(12)]
     parts.append(create_curve_tube("WaistSash", waist_pts, mat=gold_mat, ring_segs=6, curve_res=2, closed=True))
 
-    # Puff sleeves (col 6 for star; col 2 & 6 for rainbow)
+    # Puff sleeves
     for idx_s, sx in enumerate((-1.0, 1.0)):
         scol = 6 if is_star else (2 if idx_s == 0 else 6)
         sl = create_uv_sphere(f"PuffSleeve_{sx}", radius=0.078, segments=14, rings=10, scale=(1.08, 0.92, 0.86), location=(0.168 * sx, 0.002, 0.962), rotation=(0.0, math.radians(18 * sx), 0.0), mat=outfit_mat)
         parts.append(map_obj_to_atlas_col(sl, scol))
         parts.append(create_torus(f"SleeveTrim_{sx}", major_radius=0.056, minor_radius=0.010, major_seg=14, minor_seg=6, location=(0.205 * sx, 0.006, 0.918), rotation=(0.0, math.radians(52 * sx), 0.0), mat=gold_mat))
 
-    # Sculpted 3D back waist bow + flowing ribbons (col 6 star / col 2 rainbow)
+    # Sculpted 3D back waist bow + flowing ribbons
     bcol = 6 if is_star else 2
     bk = create_uv_sphere("BowKnot", radius=0.036, segments=10, rings=8, location=(0.0, -0.105, 0.725), mat=outfit_mat)
     parts.append(map_obj_to_atlas_col(bk, bcol))
@@ -401,34 +411,34 @@ def create_body_and_gown(outfit_mat, gold_mat, is_star: bool):
     for i in range(10):
         ang = 2.0 * math.pi * i / 10.0
         col_l = 2 if is_star else rb_cols[i % 6]
-        parts.append(create_sculpted_petal(f"PetLow_{i}", 0.45, 0.25, 35.0, 0.065, outfit_mat, col_l, 0.112, 0.72, ang))
+        parts.append(create_sculpted_petal(f"PetLow_{i}", 0.46, 0.26, 36.0, 0.068, outfit_mat, col_l, 0.112, 0.72, ang))
     for i in range(10):
         ang = 2.0 * math.pi * (i + 0.5) / 10.0
         col_u = 3 if is_star else rb_cols[(i + 2) % 6]
-        parts.append(create_sculpted_petal(f"PetUp_{i}", 0.31, 0.20, 44.0, 0.080, outfit_mat, col_u, 0.120, 0.73, ang))
+        parts.append(create_sculpted_petal(f"PetUp_{i}", 0.32, 0.21, 45.0, 0.082, outfit_mat, col_u, 0.120, 0.73, ang))
         if is_star and i % 2 == 0:
             sa, ca = math.sin(ang), math.cos(ang)
-            parts.append(create_star_3d(f"SkirtStar_{i}", outer_r=0.042, inner_r=0.018, thickness=0.020, location=(0.345 * sa, 0.345 * ca, 0.50), rotation=(math.radians(-22) * ca, math.radians(22) * sa, -ang), mat=gold_mat))
+            parts.append(create_star_3d(f"SkirtStar_{i}", outer_r=0.042, inner_r=0.018, thickness=0.020, location=(0.350 * sa, 0.350 * ca, 0.50), rotation=(math.radians(-22) * ca, math.radians(22) * sa, -ang), mat=gold_mat))
 
     return parts
 
 
-def create_limbs_and_wand(outfit_mat, gold_mat, gem_mat, is_star: bool):
+def create_limbs_and_wand(outfit_mat, skin_mat, gold_mat, gem_mat, is_star: bool):
     parts = []
-    # Graceful arms & sculpted hands (atlas col 0 = skin)
-    parts.append(create_curve_tube("ArmL", [(-0.165, 0.005, 0.945, 0.044), (-0.235, 0.035, 0.865, 0.036), (-0.305, 0.095, 0.785, 0.030), (-0.365, 0.165, 0.735, 0.024)], mat=outfit_mat, ring_segs=8, curve_res=4, atlas_col=0))
-    pl = create_uv_sphere("PalmL", radius=0.032, segments=10, rings=7, scale=(0.85, 1.25, 0.62), location=(-0.388, 0.192, 0.722), rotation=(0.0, math.radians(22), math.radians(-38)), mat=outfit_mat)
+    # Graceful arms & sculpted hands (using warm matte skin_mat!)
+    parts.append(create_curve_tube("ArmL", [(-0.165, 0.005, 0.945, 0.043), (-0.232, 0.045, 0.865, 0.035), (-0.298, 0.115, 0.798, 0.029), (-0.355, 0.185, 0.755, 0.023)], mat=skin_mat, ring_segs=8, curve_res=4, atlas_col=0))
+    pl = create_uv_sphere("PalmL", radius=0.031, segments=10, rings=7, scale=(0.85, 1.25, 0.62), location=(-0.376, 0.210, 0.742), rotation=(0.0, math.radians(20), math.radians(-38)), mat=skin_mat)
     parts.append(map_obj_to_atlas_col(pl, 0))
-    parts.append(create_curve_tube("FingersL", [(-0.395, 0.205, 0.722, 0.024), (-0.432, 0.242, 0.714, 0.013)], mat=outfit_mat, ring_segs=6, curve_res=2, flatness=0.55, atlas_col=0))
-    parts.append(create_curve_tube("ThumbL", [(-0.372, 0.198, 0.728, 0.013), (-0.378, 0.236, 0.734, 0.008)], mat=outfit_mat, ring_segs=5, curve_res=2, atlas_col=0))
+    parts.append(create_curve_tube("FingersL", [(-0.382, 0.222, 0.742, 0.022), (-0.418, 0.258, 0.735, 0.012)], mat=skin_mat, ring_segs=6, curve_res=2, flatness=0.55, atlas_col=0))
+    parts.append(create_curve_tube("ThumbL", [(-0.360, 0.216, 0.748, 0.012), (-0.366, 0.252, 0.754, 0.007)], mat=skin_mat, ring_segs=5, curve_res=2, atlas_col=0))
 
-    parts.append(create_curve_tube("ArmR", [(0.165, 0.005, 0.945, 0.044), (0.242, 0.055, 0.875, 0.036), (0.295, 0.155, 0.865, 0.030), (0.325, 0.265, 0.915, 0.024)], mat=outfit_mat, ring_segs=8, curve_res=4, atlas_col=0))
-    hr = create_uv_sphere("HandR", radius=0.035, segments=10, rings=7, scale=(0.95, 1.15, 0.85), location=(0.336, 0.292, 0.930), mat=outfit_mat)
+    parts.append(create_curve_tube("ArmR", [(0.165, 0.005, 0.945, 0.043), (0.242, 0.055, 0.875, 0.035), (0.295, 0.155, 0.865, 0.029), (0.325, 0.265, 0.915, 0.023)], mat=skin_mat, ring_segs=8, curve_res=4, atlas_col=0))
+    hr = create_uv_sphere("HandR", radius=0.034, segments=10, rings=7, scale=(0.95, 1.15, 0.85), location=(0.336, 0.292, 0.930), mat=skin_mat)
     parts.append(map_obj_to_atlas_col(hr, 0))
 
     # Slender flying-pose legs & ballet slippers with spiral gold ribbons!
-    parts.append(create_curve_tube("LegL", [(-0.082, -0.005, 0.62, 0.055), (-0.088, 0.005, 0.44, 0.044), (-0.092, -0.022, 0.26, 0.035), (-0.096, -0.058, 0.10, 0.025)], mat=outfit_mat, ring_segs=8, curve_res=4, atlas_col=0))
-    parts.append(create_curve_tube("LegR", [(0.082, -0.005, 0.62, 0.055), (0.092, 0.068, 0.45, 0.044), (0.096, 0.015, 0.29, 0.035), (0.098, -0.062, 0.16, 0.025)], mat=outfit_mat, ring_segs=8, curve_res=4, atlas_col=0))
+    parts.append(create_curve_tube("LegL", [(-0.082, -0.005, 0.62, 0.054), (-0.088, 0.005, 0.44, 0.043), (-0.092, -0.022, 0.26, 0.034), (-0.096, -0.058, 0.10, 0.024)], mat=skin_mat, ring_segs=8, curve_res=4, atlas_col=0))
+    parts.append(create_curve_tube("LegR", [(0.082, -0.005, 0.62, 0.054), (0.092, 0.068, 0.45, 0.043), (0.096, 0.015, 0.29, 0.034), (0.098, -0.062, 0.16, 0.024)], mat=skin_mat, ring_segs=8, curve_res=4, atlas_col=0))
 
     shoe_col = 7 if is_star else 2
     for tag, ankle, toe_dir in (
@@ -445,20 +455,20 @@ def create_limbs_and_wand(outfit_mat, gold_mat, gem_mat, is_star: bool):
         for k in range(11):
             t = k / 10.0
             a = t * 3.6 * math.pi
-            r_c = 0.027 + 0.010 * t
+            r_c = 0.026 + 0.010 * t
             cz = ankle.z + 0.015 + t * 0.165
             cy = ankle.y + (0.045 * t if tag == "R" else 0.025 * t)
             rib_pts.append((ankle.x + r_c * math.cos(a), cy + r_c * math.sin(a), cz, 0.006))
         parts.append(create_curve_tube(f"SlipRib_{tag}", rib_pts, mat=gold_mat, ring_segs=4, curve_res=2))
 
-    # Magic Wand!
+    # Ornate Magic Wand!
     wand_base = Vector((0.320, 0.230, 0.820))
     wand_tip = Vector((0.405, 0.485, 1.325))
     parts.append(create_curve_tube("WandShaft", [(wand_base.lerp(wand_tip, i / 4.0).x, wand_base.lerp(wand_tip, i / 4.0).y, wand_base.lerp(wand_tip, i / 4.0).z, 0.011 + 0.007 * (i / 4.0)) for i in range(5)], mat=gold_mat, ring_segs=6, curve_res=2))
 
     if is_star:
         parts.append(create_star_3d("WandStar", outer_r=0.118, inner_r=0.050, thickness=0.050, location=wand_tip, rotation=(math.radians(-22), 0.0, math.radians(16)), mat=gem_mat))
-        parts.append(create_torus("WandHalo", major_radius=0.138, minor_radius=0.011, major_seg=18, minor_seg=6, location=wand_tip, rotation=(math.radians(70), math.radians(18), 0.0), mat=gold_mat))
+        parts.append(create_torus("WandHalo", major_radius=0.140, minor_radius=0.012, major_seg=18, minor_seg=6, location=wand_tip, rotation=(math.radians(70), math.radians(18), 0.0), mat=gold_mat))
         for sx in (-1.0, 1.0):
             parts.append(create_curve_tube(f"WandWing_{sx}", [
                 (wand_tip.x + 0.02 * sx, wand_tip.y - 0.02, wand_tip.z - 0.07, 0.010),
@@ -476,72 +486,78 @@ def create_limbs_and_wand(outfit_mat, gold_mat, gem_mat, is_star: bool):
     return parts
 
 
-def create_silky_hair_and_crown(hair_mat, outfit_mat, gold_mat, gem_mat, is_star: bool, head_z: float = 1.36):
-    """Lush silky Disney-princess hairstyle: seamless curtain bangs, face-framing tendrils,
-    sculpted flowing wavy back hair veil (NO gaps!), plus Star Diadem / Rainbow Blossom Crown!
+def create_silky_hair_and_crown(hair_mat, outfit_mat, gold_mat, gem_mat, is_star: bool, head_z: float = 1.35):
+    """Lush Pixar princess hairstyle: seamless soft-draped curtain fringe (ZERO forehead shadow gap!),
+    smoothly integrated wavy back mane (ZERO cap seam!), plus Star Diadem / Blossom Flower Crown!
     """
     parts = []
 
-    # 1. Sculpted hairline cap with clean spherical UVs & carved forehead opening
+    # 1. Full, smooth voluminous crown dome hugging the skull cleanly (front hairline tucked behind curtain bangs!)
     bm_cap = bmesh.new()
-    bmesh.ops.create_uvsphere(bm_cap, u_segments=24, v_segments=16, radius=0.248)
+    bmesh.ops.create_uvsphere(bm_cap, u_segments=26, v_segments=18, radius=0.252)
     uv_cap = bm_cap.loops.layers.uv.new("UVMap")
     for v in bm_cap.verts:
-        vx, vy, vz = v.co.x * 1.04, v.co.y * 1.04 - 0.032, v.co.z * 1.04 + 0.044
-        if vy > 0.02 and vz < 0.155:
-            pull = max(0.0, min(1.0, (0.155 - vz) / 0.12)) * max(0.0, min(1.0, (vy - 0.02) / 0.10))
-            vy -= pull * 0.13
+        vx, vy, vz = v.co.x * 1.07, v.co.y * 1.05 - 0.036, v.co.z * 1.04 + 0.044
+        # Smoothly recess front lower dome inside head so bangs sit flush over forehead with zero shelf!
+        if vy > 0.01 and vz < 0.195:
+            pull = max(0.0, min(1.0, (0.195 - vz) / 0.11)) * max(0.0, min(1.0, (vy - 0.01) / 0.10))
+            vy -= pull * 0.16
         v.co = Vector((vx, vy, vz + head_z))
     for f in bm_cap.faces:
         for loop in f.loops:
             p = loop.vert.co
-            loop[uv_cap].uv = (0.5 + math.atan2(p.x, -p.y) / (2.0 * math.pi), max(0.08, min(0.95, 0.52 + (p.z - head_z) * 1.6)))
+            loop[uv_cap].uv = (0.5 + math.atan2(p.x, -p.y) / (2.0 * math.pi), max(0.10, min(0.96, 0.54 + (p.z - head_z) * 1.5)))
     bmesh.ops.recalc_face_normals(bm_cap, faces=bm_cap.faces)
     parts.append(create_mesh_obj("HairCap", bm_cap, mat=hair_mat, smooth=True))
 
-    # 2. Seamless soft sweeping side-parted curtain bangs (gentle arched fringe, zero forehead V-gap!)
+    # 2. Seamless layered side-parted curtain bangs curving softly over temples with zero gaps!
     bang_specs = [
-        # Soft side-swept top arch sweeping left -> right cleanly across forehead
-        [(-0.08, 0.16, head_z + 0.25, 0.056), (-0.01, 0.23, head_z + 0.21, 0.054), ( 0.09, 0.23, head_z + 0.17, 0.046), ( 0.18, 0.19, head_z + 0.10, 0.034), ( 0.23, 0.12, head_z - 0.01, 0.014)],
-        [(-0.04, 0.15, head_z + 0.25, 0.056), (-0.13, 0.22, head_z + 0.19, 0.056), (-0.21, 0.18, head_z + 0.10, 0.042), (-0.23, 0.12, head_z - 0.02, 0.015)],
-        [(-0.08, 0.17, head_z + 0.23, 0.044), (-0.16, 0.21, head_z + 0.15, 0.044), (-0.22, 0.15, head_z + 0.04, 0.028), (-0.24, 0.09, head_z - 0.06, 0.012)],
-        [( 0.06, 0.17, head_z + 0.23, 0.044), ( 0.15, 0.21, head_z + 0.15, 0.044), ( 0.22, 0.15, head_z + 0.04, 0.028), ( 0.24, 0.09, head_z - 0.06, 0.012)],
-        # Delicate feathered forehead wisps
-        [(-0.04, 0.19, head_z + 0.22, 0.034), (-0.08, 0.24, head_z + 0.16, 0.026), (-0.12, 0.23, head_z + 0.12, 0.012)],
-        [( 0.02, 0.19, head_z + 0.22, 0.034), ( 0.07, 0.24, head_z + 0.16, 0.026), ( 0.12, 0.23, head_z + 0.12, 0.012)],
+        # Right sweeping main curtain wave (full & softly draped right over upper brow!)
+        [(-0.08, 0.13, head_z + 0.252, 0.072), ( 0.02, 0.218, head_z + 0.200, 0.068), ( 0.125, 0.220, head_z + 0.150, 0.058), ( 0.212, 0.180, head_z + 0.075, 0.046), ( 0.255, 0.110, head_z - 0.030, 0.018)],
+        # Left sweeping curtain wave
+        [(-0.03, 0.13, head_z + 0.252, 0.072), (-0.135, 0.214, head_z + 0.182, 0.068), (-0.218, 0.170, head_z + 0.090, 0.054), (-0.255, 0.105, head_z - 0.030, 0.018)],
+        # Lower temple framing layer (left & right)
+        [(-0.10, 0.15, head_z + 0.215, 0.056), (-0.185, 0.198, head_z + 0.135, 0.052), (-0.242, 0.140, head_z + 0.030, 0.038), (-0.255, 0.080, head_z - 0.075, 0.014)],
+        [( 0.08, 0.15, head_z + 0.215, 0.056), ( 0.175, 0.198, head_z + 0.135, 0.052), ( 0.242, 0.140, head_z + 0.030, 0.038), ( 0.255, 0.080, head_z - 0.075, 0.014)],
+        # Soft forehead fringe locks filling the upper center hairline gracefully
+        [(-0.06, 0.165, head_z + 0.220, 0.050), (-0.095, 0.230, head_z + 0.152, 0.038), (-0.138, 0.220, head_z + 0.108, 0.015)],
+        [( 0.03, 0.165, head_z + 0.220, 0.050), ( 0.075, 0.230, head_z + 0.152, 0.038), ( 0.128, 0.220, head_z + 0.108, 0.015)],
+        [(-0.02, 0.185, head_z + 0.215, 0.044), ( 0.005, 0.234, head_z + 0.160, 0.034), ( 0.035, 0.230, head_z + 0.122, 0.014)],
     ]
     for i, pts in enumerate(bang_specs):
-        parts.append(create_curve_tube(f"Bang_{i}", pts, mat=hair_mat, ring_segs=7, curve_res=4, flatness=0.52))
+        parts.append(create_curve_tube(f"Bang_{i}", pts, mat=hair_mat, ring_segs=8, curve_res=4, flatness=0.56))
 
-    # 3. Graceful face-framing side curl tendrils
+    # 3. Soft face-framing wavy side curls
     for sx in (-1.0, 1.0):
         parts.append(create_curve_tube(f"Tendril_{sx}", [
-            (0.190 * sx, 0.072, head_z + 0.15, 0.046), (0.242 * sx, 0.068, head_z + 0.01, 0.044),
-            (0.234 * sx, 0.095, head_z - 0.14, 0.036), (0.205 * sx, 0.112, head_z - 0.26, 0.024),
-            (0.225 * sx, 0.088, head_z - 0.35, 0.009),
+            (0.200 * sx, 0.068, head_z + 0.15, 0.050),
+            (0.256 * sx, 0.062, head_z + 0.01, 0.046),
+            (0.248 * sx, 0.088, head_z - 0.14, 0.038),
+            (0.214 * sx, 0.106, head_z - 0.27, 0.026),
+            (0.232 * sx, 0.082, head_z - 0.36, 0.010),
         ], mat=hair_mat, ring_segs=7, curve_res=4, flatness=0.68))
 
-    # 4. Lush, silky sculpted Wavy Flowing Back Hair Mane (single cohesive sculpted wave curtain — looks gorgeous from behind!)
+    # 4. Seamless Lush Flowing S-Wave Princess Back Hair (starts high on crown -> ZERO cap seam!)
     bm_m = bmesh.new()
     uv_m = bm_m.loops.layers.uv.new("UVMap")
-    rows, cols = 10, 16
+    rows, cols = 12, 18
     grid_f, grid_b = [], []
     for r in range(rows + 1):
-        t = r / rows  # 0 at crown -> 1 at scalloped wavy hem
-        half_w = 0.23 + 0.11 * math.sin(t * math.pi * 0.78) - 0.10 * (t ** 2.4)
-        z_r = head_z + 0.12 - 0.66 * (t ** 1.08)
-        # Graceful windswept S-wave sweeping softly back (-Y)
-        y_base = -0.18 - 0.28 * (t ** 1.15) - 0.042 * math.sin(t * 4.8)
-        thick = 0.065 * math.sin(t * math.pi * 0.85 + 0.25) * (1.0 - 0.65 * (t ** 1.8))
+        t = r / rows  # 0 tucked smoothly inside upper crown -> 1 scalloped wavy tips
+        half_w = 0.20 + 0.15 * math.sin(t * math.pi * 0.80) - 0.08 * (t ** 2.3)
+        z_r = head_z + 0.21 - 0.78 * (t ** 1.06)
+        # Starts cleanly tucked inside upper crown dome (t=0 -> y=-0.06) so back view has ZERO seam!
+        y_base = -0.06 - 0.40 * (t ** 0.92) - 0.044 * math.sin(t * 4.8)
+        thick = 0.074 * math.sin(t * math.pi * 0.85 + 0.18) * (1.0 - 0.62 * (t ** 1.8))
         rf, rb = [], []
         for c in range(cols + 1):
             s = -1.0 + 2.0 * c / cols
-            ang = s * math.radians(66)
-            # Soft sculpted vertical hair wave flutes (gives rich silky lock ridges without spiky gaps!)
-            flute = math.cos(s * 5.0 * math.pi) * 0.016 * math.sin(t * math.pi)
-            scallop_z = 0.042 * (s * s) * t + 0.022 * math.cos(s * 4.0 * math.pi) * (t ** 1.4)
-            xv = half_w * math.sin(ang) * 1.18
-            yv = y_base + (1.0 - math.cos(ang)) * 0.15
+            ang = s * math.radians(72)
+            # Soft vertical wave flutes for silky multi-lock rhythm (no hard rod artifacts!)
+            flute = math.cos(s * 6.0 * math.pi) * 0.018 * math.sin(t * math.pi)
+            scallop_z = 0.048 * (s * s) * t + 0.025 * math.cos(s * 5.0 * math.pi) * (t ** 1.35)
+            xv = half_w * math.sin(ang) * 1.16
+            yv = y_base + (1.0 - math.cos(ang)) * 0.16
             zv = z_r + scallop_z
             rf.append(bm_m.verts.new((xv, yv + thick * 0.45, zv)))
             rb.append(bm_m.verts.new((xv, yv - thick * 0.55 - flute, zv)))
@@ -552,15 +568,12 @@ def create_silky_hair_and_crown(hair_mat, outfit_mat, gold_mat, gem_mat, is_star
         for c in range(cols):
             u0, u1 = c / cols, (c + 1) / cols
             v0, v1 = 1.0 - r / rows, 1.0 - (r + 1) / rows
-            # Back outer silky surface
             fb = bm_m.faces.new((grid_b[r][c + 1], grid_b[r][c], grid_b[r + 1][c], grid_b[r + 1][c + 1]))
             for lp, uv in zip(fb.loops, [(u1, v0), (u0, v0), (u0, v1), (u1, v1)]):
                 lp[uv_m].uv = uv
-            # Inner front surface
             ff = bm_m.faces.new((grid_f[r][c], grid_f[r][c + 1], grid_f[r + 1][c + 1], grid_f[r + 1][c]))
             for lp, uv in zip(ff.loops, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]):
                 lp[uv_m].uv = uv
-    # Stitch side & bottom edges cleanly!
     for r in range(rows):
         bm_m.faces.new((grid_f[r][0], grid_b[r][0], grid_b[r + 1][0], grid_f[r + 1][0]))
         bm_m.faces.new((grid_b[r][cols], grid_f[r][cols], grid_f[r + 1][cols], grid_b[r + 1][cols]))
@@ -570,42 +583,33 @@ def create_silky_hair_and_crown(hair_mat, outfit_mat, gold_mat, gem_mat, is_star
     bmesh.ops.recalc_face_normals(bm_m, faces=bm_m.faces)
     parts.append(create_mesh_obj("FlowingHairMane", bm_m, mat=hair_mat, smooth=True))
 
-    # 3 subtle floating wispy outer curl locks for dynamic silhouette!
-    for sx in (-1.0, 0.0, 1.0):
-        parts.append(create_curve_tube(f"OuterWisp_{sx}", [
-            (0.14 * sx, -0.22, head_z + 0.06, 0.042),
-            (0.19 * sx, -0.34, head_z - 0.14, 0.036),
-            (0.16 * sx, -0.44, head_z - 0.34, 0.024),
-            (0.20 * sx, -0.52, head_z - 0.50, 0.008),
-        ], mat=hair_mat, ring_segs=6, curve_res=4, flatness=0.58))
-
     # 5. Crown / Diadem
     if is_star:
-        dpts = [(0.205 * math.sin(t * math.radians(66)), 0.195 * math.cos(t * math.radians(66)) + 0.015, head_z + 0.195 + 0.048 * (math.cos(t * math.pi * 0.5) ** 2), 0.013 if abs(t) < 0.35 else 0.009) for t in (-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0)]
+        dpts = [(0.212 * math.sin(t * math.radians(68)), 0.198 * math.cos(t * math.radians(68)) + 0.015, head_z + 0.198 + 0.052 * (math.cos(t * math.pi * 0.5) ** 2), 0.014 if abs(t) < 0.35 else 0.0095) for t in (-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0)]
         parts.append(create_curve_tube("StarDiadem", dpts, mat=gold_mat, ring_segs=6, curve_res=3))
-        parts.append(create_star_3d("DiademStar", outer_r=0.074, inner_r=0.032, thickness=0.030, location=(0.0, 0.215, head_z + 0.295), rotation=(math.radians(-12), 0.0, 0.0), mat=gem_mat))
+        parts.append(create_star_3d("DiademStar", outer_r=0.078, inner_r=0.034, thickness=0.032, location=(0.0, 0.220, head_z + 0.302), rotation=(math.radians(-12), 0.0, 0.0), mat=gem_mat))
         for sx in (-1.0, 1.0):
-            parts.append(create_star_3d(f"DiademSide_{sx}", outer_r=0.042, inner_r=0.018, thickness=0.022, location=(0.105 * sx, 0.188, head_z + 0.255), rotation=(math.radians(-10), 0.0, math.radians(-22 * sx)), mat=gold_mat))
-            parts.append(create_star_3d(f"HairStar_{sx}", outer_r=0.046, inner_r=0.020, thickness=0.020, location=(0.145 * sx, -0.255, head_z + 0.06), rotation=(math.radians(15), 0.0, math.radians(24 * sx)), mat=gem_mat))
+            parts.append(create_star_3d(f"DiademSide_{sx}", outer_r=0.044, inner_r=0.019, thickness=0.022, location=(0.110 * sx, 0.192, head_z + 0.258), rotation=(math.radians(-10), 0.0, math.radians(-22 * sx)), mat=gold_mat))
+            parts.append(create_star_3d(f"HairStar_{sx}", outer_r=0.048, inner_r=0.021, thickness=0.020, location=(0.145 * sx, -0.260, head_z + 0.08), rotation=(math.radians(15), 0.0, math.radians(24 * sx)), mat=gem_mat))
     else:
-        vpts = [(0.208 * math.sin(t * math.radians(70)), 0.195 * math.cos(t * math.radians(70)) + 0.012, head_z + 0.205 + 0.030 * math.cos(t * math.pi * 0.5), 0.010) for t in (-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0)]
+        vpts = [(0.214 * math.sin(t * math.radians(72)), 0.198 * math.cos(t * math.radians(72)) + 0.014, head_z + 0.208 + 0.032 * math.cos(t * math.pi * 0.5), 0.011) for t in (-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0)]
         parts.append(create_curve_tube("FlowerVine", vpts, mat=gold_mat, ring_segs=5, curve_res=3))
         for fi in range(5):
             t = -0.82 + 0.41 * fi
             ang = t * math.radians(65)
-            fx, fy, fz = 0.212 * math.sin(ang), 0.202 * math.cos(ang) + 0.018, head_z + 0.222 + 0.032 * math.cos(t * math.pi * 0.5)
-            parts.append(create_uv_sphere(f"FlCore_{fi}", radius=0.018, segments=8, rings=6, location=(fx, fy + 0.010, fz), mat=gold_mat))
+            fx, fy, fz = 0.218 * math.sin(ang), 0.206 * math.cos(ang) + 0.020, head_z + 0.226 + 0.034 * math.cos(t * math.pi * 0.5)
+            parts.append(create_uv_sphere(f"FlCore_{fi}", radius=0.019, segments=8, rings=6, location=(fx, fy + 0.010, fz), mat=gold_mat))
             for pi in range(5):
                 pa = 2.0 * math.pi * pi / 5.0
-                fp = create_uv_sphere(f"FlP_{fi}_{pi}", radius=0.024, segments=8, rings=5, scale=(0.85, 0.45, 1.15), location=(fx + 0.026 * math.cos(pa) * math.cos(ang), fy + 0.008 - 0.026 * math.cos(pa) * math.sin(ang), fz + 0.026 * math.sin(pa)), rotation=(math.radians(-14), 0.0, -ang), mat=outfit_mat)
+                fp = create_uv_sphere(f"FlP_{fi}_{pi}", radius=0.025, segments=8, rings=5, scale=(0.86, 0.46, 1.16), location=(fx + 0.027 * math.cos(pa) * math.cos(ang), fy + 0.008 - 0.027 * math.cos(pa) * math.sin(ang), fz + 0.027 * math.sin(pa)), rotation=(math.radians(-14), 0.0, -ang), mat=outfit_mat)
                 parts.append(map_obj_to_atlas_col(fp, 2 + fi))
 
-        parts.append(create_uv_sphere("HairBowKnot", radius=0.034, segments=10, rings=7, location=(0.0, -0.268, head_z + 0.08), mat=gold_mat))
+        parts.append(create_uv_sphere("HairBowKnot", radius=0.036, segments=10, rings=7, location=(0.0, -0.268, head_z + 0.10), mat=gold_mat))
         for sx in (-1.0, 1.0):
             parts.append(create_curve_tube(f"HairBow_{sx}", [
-                (0.015 * sx, -0.268, head_z + 0.08, 0.018), (0.095 * sx, -0.285, head_z + 0.13, 0.038),
-                (0.145 * sx, -0.295, head_z + 0.08, 0.038), (0.090 * sx, -0.280, head_z + 0.04, 0.028),
-                (0.018 * sx, -0.268, head_z + 0.075, 0.016),
+                (0.015 * sx, -0.268, head_z + 0.10, 0.018), (0.100 * sx, -0.288, head_z + 0.15, 0.040),
+                (0.152 * sx, -0.298, head_z + 0.10, 0.040), (0.095 * sx, -0.282, head_z + 0.055, 0.030),
+                (0.018 * sx, -0.268, head_z + 0.095, 0.016),
             ], mat=outfit_mat, ring_segs=6, curve_res=3, flatness=0.36, atlas_col=2 if sx < 0 else 6))
 
     return parts
@@ -682,7 +686,6 @@ def build_ornate_wing(side: float, pivot_loc: tuple[float, float, float], parent
     m_lo, lo_curve = _create_uv_wing_membrane(f"WingLoMem_{tag}", lower_ctrl, side, thickness=0.024, mat=wing_mat)
     parts.extend([m_up, m_lo])
 
-    # Lean 5-sided smooth golden filigree rim & proud stained-glass veins!
     for wtag, contour, rad in (("UpRim", up_curve, 0.017), ("LoRim", lo_curve, 0.015)):
         rim_3d = [(x * side, _wing_camber_y(abs(x), z), z, rad) for x, z in contour[::2]]
         parts.append(create_curve_tube(f"{wtag}_{tag}", rim_3d, mat=gold_mat, ring_segs=5, curve_res=2, closed=True))
@@ -725,34 +728,36 @@ def build_fairy(variant: str):
     is_star = (variant == "star")
     root = create_empty("FairyStar" if is_star else "FairyRainbow")
 
-    # Only 5 lean materials for the ENTIRE fairy!
     face_img = build_face_texture(variant, size=1024)
     wing_img = build_wing_texture(variant, size=1024)
     outfit_img = build_outfit_atlas(variant, size=512)
     hair_img = build_hair_texture(variant, size=512)
 
-    m_face = make_textured_material(f"FaceMat_{variant}", face_img, roughness=0.44, specular=0.22)
-    m_hair = make_textured_material(f"HairMat_{variant}", hair_img, roughness=0.30, specular=0.48)
-    m_outfit = make_textured_material(f"OutfitMat_{variant}", outfit_img, roughness=0.32, double_sided=True, specular=0.34)
-    m_gold = make_material("FairyGold", "#FFD84A", roughness=0.18, metallic=0.72, emission_hex="#FFC426", emission_strength=0.34)
+    # Velvety matte skin (roughness 0.66, low specular) -> never looks plastic or cold grey!
+    m_face = make_textured_material(f"FaceMat_{variant}", face_img, roughness=0.66, specular=0.12)
+    m_skin = make_textured_material(f"SkinMat_{variant}", outfit_img, roughness=0.66, specular=0.12)
+    m_hair = make_textured_material(f"HairMat_{variant}", hair_img, roughness=0.34, specular=0.42)
+    m_outfit = make_textured_material(f"OutfitMat_{variant}", outfit_img, roughness=0.36, double_sided=True, specular=0.30)
+    m_gold = make_material("FairyGold", "#FFD644", roughness=0.22, metallic=0.62, emission_hex="#FFB81C", emission_strength=0.20)
     m_gem = make_material(
         "GemStar" if is_star else "GemRB",
-        "#FFF6B0" if is_star else "#6CF6FF",
-        roughness=0.10,
-        emission_hex="#FFE85C" if is_star else "#3CEBFF",
-        emission_strength=1.45,
+        "#FFF6AA" if is_star else "#66F4FF",
+        roughness=0.14,
+        metallic=0.12,
+        emission_hex="#FFDE48" if is_star else "#32E8FF",
+        emission_strength=0.78,
     )
     m_wing = make_textured_material(
-        f"WingMat_{variant}", wing_img, roughness=0.18, metallic=0.08,
-        emission_image=wing_img, emission_strength=0.44 if is_star else 0.38,
-        double_sided=True, specular=0.52,
+        f"WingMat_{variant}", wing_img, roughness=0.20, metallic=0.06,
+        emission_image=wing_img, emission_strength=0.32 if is_star else 0.28,
+        double_sided=True, specular=0.48,
     )
 
     body_parts = []
-    body_parts.extend(create_sculpted_head(m_face, m_outfit, center_z=1.36))
-    body_parts.extend(create_silky_hair_and_crown(m_hair, m_outfit, m_gold, m_gem, is_star, head_z=1.36))
-    body_parts.extend(create_body_and_gown(m_outfit, m_gold, is_star))
-    body_parts.extend(create_limbs_and_wand(m_outfit, m_gold, m_gem, is_star))
+    body_parts.extend(create_sculpted_head(m_face, m_skin, center_z=1.35))
+    body_parts.extend(create_silky_hair_and_crown(m_hair, m_outfit, m_gold, m_gem, is_star, head_z=1.35))
+    body_parts.extend(create_body_and_gown(m_outfit, m_skin, m_gold, m_gem, is_star))
+    body_parts.extend(create_limbs_and_wand(m_outfit, m_skin, m_gold, m_gem, is_star))
 
     join_children_to_mesh(body_parts, "BodyMesh", pivot=(0.0, 0.0, 0.0), parent=root)
 
@@ -769,13 +774,13 @@ def build_fairy(variant: str):
     export_glb(root, os.path.join(MODELS_DIR, f"fairy_{variant}.glb"))
 
     bg = "#1A2B66" if is_star else "#6EC4FF"
-    render_preview(root, f"fairy_{variant}_front.png", cam_dir=(0.50, 2.35, 0.35), distance_mult=1.10, res=(680, 680), bg_hex=bg)
-    render_preview(root, f"fairy_{variant}_back.png", cam_dir=(0.45, -2.35, 0.42), distance_mult=1.10, res=(680, 680), bg_hex=bg)
+    render_preview(root, f"fairy_{variant}_front.png", cam_dir=(0.45, 2.35, 0.32), distance_mult=1.10, res=(680, 680), bg_hex=bg)
+    render_preview(root, f"fairy_{variant}_back.png", cam_dir=(0.42, -2.35, 0.38), distance_mult=1.10, res=(680, 680), bg_hex=bg)
 
-    head_marker = create_empty("FaceTarget", location=(0.0, 0.02, 1.38))
+    head_marker = create_empty("FaceTarget", location=(0.0, 0.02, 1.37))
     tmp_box = create_uv_sphere("_tmp_box", radius=0.34, segments=8, rings=6, location=(0.0, 0.0, 0.0), parent=head_marker)
     tmp_box.hide_render = True
-    render_preview(head_marker, f"fairy_{variant}_closeup.png", cam_dir=(0.24, 2.3, 0.08), distance_mult=1.32, res=(640, 640), bg_hex=bg, lens=65)
+    render_preview(head_marker, f"fairy_{variant}_closeup.png", cam_dir=(0.22, 2.3, 0.06), distance_mult=1.32, res=(640, 640), bg_hex=bg, lens=65)
     bpy.data.objects.remove(tmp_box, do_unlink=True)
     bpy.data.objects.remove(head_marker, do_unlink=True)
 

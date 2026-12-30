@@ -1,7 +1,7 @@
 extends RefCounted
 class_name GameData
 
-# Persistent save data, course definitions, difficulty tuning & mobile helpers for Wolkenrace.
+# Persistent save data, rich storybook course lighting palettes, difficulty tuning & mobile helpers.
 
 const SAVE_PATH := "user://wolkenrace_save.json"
 
@@ -12,61 +12,106 @@ const COURSES := [
 	{
 		"id": 0,
 		"name": "Zonne-Wolkenbaan",
+		"subtitle": "Heldere daglucht & luchtballonnen",
 		"trophy_name": "Gouden Zonnetrofee",
 		"music": "race_sunny",
-		"sky_top": Color(0.12, 0.50, 0.96),
-		"sky_horizon": Color(0.56, 0.84, 1.0),
-		"ground_bottom": Color(0.32, 0.66, 0.94),
-		"sun_color": Color(1.0, 0.96, 0.84),
-		"sun_energy": 1.05,
-		"ambient_color": Color(0.68, 0.84, 1.0),
-		"ambient_energy": 0.48,
-		"sea_light": Color(0.95, 0.98, 1.0),
-		"sea_shadow": Color(0.52, 0.78, 0.98),
-		"sea_horizon": Color(0.48, 0.80, 1.0),
-		"fog_color": Color(0.64, 0.86, 1.0),
-		"gem_color": Color(1.0, 0.82, 0.22),
-		"accent": Color(0.18, 0.68, 0.98),
+		# Balanced storybook daytime sky & lighting (warm key, cool fill, zero whiteout!)
+		"sky_top": Color(0.09, 0.42, 0.90),
+		"sky_mid": Color(0.28, 0.68, 0.98),
+		"sky_horizon": Color(0.72, 0.90, 1.00),
+		"ground_bottom": Color(0.32, 0.64, 0.94),
+		"sun_color": Color(1.00, 0.94, 0.80),
+		"sun_energy": 0.95,
+		"sun_glow": 0.62,
+		"fill_color": Color(0.84, 0.90, 1.00),
+		"fill_energy": 0.34,
+		"ambient_color": Color(0.74, 0.84, 0.98),
+		"ambient_energy": 0.42,
+		"cirrus_strength": 0.42,
+		"cirrus_color": Color(1.00, 0.99, 0.95),
+		"aurora_strength": 0.0,
+		# Stylized cloud palette (creamy sunlit crown + soft sky-periwinkle belly)
+		"cloud_top": Color(0.98, 0.98, 0.96),
+		"cloud_mid": Color(0.88, 0.93, 0.99),
+		"cloud_shadow": Color(0.56, 0.74, 0.95),
+		"cloud_rim": Color(1.00, 0.96, 0.84),
+		"sea_light": Color(0.94, 0.97, 1.00),
+		"sea_shadow": Color(0.52, 0.76, 0.96),
+		"sea_horizon": Color(0.68, 0.88, 1.00),
+		"sea_highlight": Color(1.00, 0.98, 0.90),
+		"fog_color": Color(0.70, 0.89, 1.00),
+		"gem_color": Color(1.00, 0.82, 0.22),
+		"accent": Color(0.16, 0.64, 0.98),
 		"starry": false,
 	},
 	{
 		"id": 1,
 		"name": "Regenboog-Avond",
+		"subtitle": "Gouden zonsondergang & dubbele regenboog",
 		"trophy_name": "Regenboogbeker",
-		"music": "race_sunny",
-		"sky_top": Color(0.42, 0.30, 0.78),
-		"sky_horizon": Color(1.0, 0.62, 0.56),
-		"ground_bottom": Color(0.78, 0.44, 0.62),
-		"sun_color": Color(1.0, 0.82, 0.62),
-		"sun_energy": 1.45,
-		"ambient_color": Color(1.0, 0.78, 0.86),
-		"ambient_energy": 0.70,
-		"sea_light": Color(1.0, 0.88, 0.84),
-		"sea_shadow": Color(0.84, 0.56, 0.72),
-		"sea_horizon": Color(1.0, 0.68, 0.62),
-		"fog_color": Color(0.98, 0.72, 0.70),
-		"gem_color": Color(1.0, 0.38, 0.72),
-		"accent": Color(0.98, 0.44, 0.66),
+		"music": "race_sunset",
+		# Dreamy cotton-candy golden hour (amethyst zenith -> coral-rose -> apricot gold)
+		"sky_top": Color(0.28, 0.20, 0.62),
+		"sky_mid": Color(0.78, 0.38, 0.62),
+		"sky_horizon": Color(1.00, 0.68, 0.48),
+		"ground_bottom": Color(0.58, 0.30, 0.54),
+		"sun_color": Color(1.00, 0.80, 0.54),
+		"sun_energy": 1.08,
+		"sun_glow": 0.92,
+		"fill_color": Color(0.92, 0.70, 0.92),
+		"fill_energy": 0.36,
+		"ambient_color": Color(0.96, 0.74, 0.82),
+		"ambient_energy": 0.44,
+		"cirrus_strength": 0.54,
+		"cirrus_color": Color(1.00, 0.84, 0.68),
+		"aurora_strength": 0.0,
+		# Stylized golden-hour clouds (warm apricot crown + rosy lavender shadow!)
+		"cloud_top": Color(1.00, 0.91, 0.80),
+		"cloud_mid": Color(0.98, 0.74, 0.76),
+		"cloud_shadow": Color(0.60, 0.40, 0.68),
+		"cloud_rim": Color(1.00, 0.82, 0.52),
+		"sea_light": Color(1.00, 0.84, 0.76),
+		"sea_shadow": Color(0.66, 0.42, 0.66),
+		"sea_horizon": Color(1.00, 0.66, 0.54),
+		"sea_highlight": Color(1.00, 0.92, 0.70),
+		"fog_color": Color(0.96, 0.66, 0.60),
+		"gem_color": Color(1.00, 0.38, 0.72),
+		"accent": Color(0.96, 0.40, 0.62),
 		"starry": false,
 	},
 	{
 		"id": 2,
 		"name": "Sterrenhemel-Express",
+		"subtitle": "Noorderlicht, maansikkel & Wolkenkasteel",
 		"trophy_name": "Sterrenkroon-trofee",
 		"music": "race_starry",
-		"sky_top": Color(0.06, 0.09, 0.28),
-		"sky_horizon": Color(0.24, 0.30, 0.64),
-		"ground_bottom": Color(0.10, 0.14, 0.36),
-		"sun_color": Color(0.84, 0.90, 1.0),
-		"sun_energy": 1.15,
-		"ambient_color": Color(0.54, 0.66, 0.98),
-		"ambient_energy": 0.72,
-		"sea_light": Color(0.56, 0.68, 0.98),
-		"sea_shadow": Color(0.18, 0.24, 0.52),
-		"sea_horizon": Color(0.26, 0.32, 0.66),
-		"fog_color": Color(0.20, 0.26, 0.56),
-		"gem_color": Color(0.32, 0.88, 1.0),
-		"accent": Color(0.46, 0.42, 1.0),
+		# Velvety midnight-indigo night sky with glowing Aurora Borealis!
+		"sky_top": Color(0.04, 0.06, 0.22),
+		"sky_mid": Color(0.11, 0.16, 0.44),
+		"sky_horizon": Color(0.24, 0.28, 0.62),
+		"ground_bottom": Color(0.07, 0.10, 0.30),
+		"sun_color": Color(0.84, 0.90, 1.00),
+		"sun_energy": 0.86,
+		"sun_glow": 0.38,
+		"fill_color": Color(0.64, 0.72, 1.00),
+		"fill_energy": 0.38,
+		"ambient_color": Color(0.54, 0.64, 0.96),
+		"ambient_energy": 0.48,
+		"cirrus_strength": 0.0,
+		"cirrus_color": Color(0.70, 0.82, 1.00),
+		"aurora_strength": 0.92,
+		# Moonlit clouds (silvery-periwinkle top + cozy royal-indigo belly — NEVER blinding white!)
+		"cloud_top": Color(0.76, 0.84, 0.98),
+		"cloud_mid": Color(0.48, 0.56, 0.84),
+		"cloud_shadow": Color(0.20, 0.24, 0.50),
+		"cloud_rim": Color(0.70, 0.96, 1.00),
+		"sea_light": Color(0.46, 0.56, 0.86),
+		"sea_shadow": Color(0.14, 0.18, 0.44),
+		"sea_horizon": Color(0.22, 0.26, 0.58),
+		"sea_highlight": Color(0.74, 0.88, 1.00),
+		"fog_color": Color(0.18, 0.23, 0.52),
+		"gem_color": Color(0.32, 0.88, 1.00),
+		"accent": Color(0.44, 0.40, 0.98),
 		"starry": true,
 	},
 ]
@@ -77,33 +122,33 @@ const DIFFICULTIES := [
 		"id": 0,
 		"label": "Rustig",
 		"stars": 1,
-		"player_base_speed": 26.0,
-		"player_max_speed": 46.0,
-		"ai_base_speed": 24.5,
-		"ai_ring_skill": 0.68,
+		"player_base_speed": 26.5,
+		"player_max_speed": 47.0,
+		"ai_base_speed": 24.8,
+		"ai_ring_skill": 0.66,
 		"rubber_behind_boost": 3.5,
-		"rubber_ahead_ease": 4.8,
+		"rubber_ahead_ease": 5.0,
 	},
 	{
 		"id": 1,
 		"label": "Normaal",
 		"stars": 2,
-		"player_base_speed": 31.0,
-		"player_max_speed": 55.0,
-		"ai_base_speed": 30.2,
+		"player_base_speed": 31.5,
+		"player_max_speed": 56.0,
+		"ai_base_speed": 30.6,
 		"ai_ring_skill": 0.78,
 		"rubber_behind_boost": 4.6,
-		"rubber_ahead_ease": 4.2,
+		"rubber_ahead_ease": 4.3,
 	},
 	{
 		"id": 2,
 		"label": "Turbo",
 		"stars": 3,
-		"player_base_speed": 36.5,
-		"player_max_speed": 64.0,
-		"ai_base_speed": 36.2,
+		"player_base_speed": 37.0,
+		"player_max_speed": 65.0,
+		"ai_base_speed": 36.5,
 		"ai_ring_skill": 0.86,
-		"rubber_behind_boost": 5.5,
+		"rubber_behind_boost": 5.6,
 		"rubber_ahead_ease": 3.4,
 	},
 ]
@@ -130,6 +175,12 @@ static func fairy_display_name(fairy_id: String) -> String:
 
 static func other_fairy(fairy_id: String) -> String:
 	return FAIRY_RAINBOW if fairy_id == FAIRY_STAR else FAIRY_STAR
+
+
+static func format_time(sec: float) -> String:
+	if sec <= 0.1:
+		return "--"
+	return "%.1fs" % sec
 
 
 func load_save() -> void:
@@ -178,19 +229,25 @@ func save_progress() -> void:
 		f.close()
 
 
-func record_finish(course_id: int, won: bool, finish_time: float) -> bool:
+func record_finish(course_id: int, won: bool, finish_time: float) -> Dictionary:
 	var newly_earned := false
+	var new_record := false
+	var prev_best := float(best_times[course_id])
 	if won:
 		total_wins += 1
 		if not bool(trophies[course_id]):
 			trophies[course_id] = true
 			newly_earned = true
 	if finish_time > 1.0:
-		var prev := float(best_times[course_id])
-		if prev <= 0.0 or finish_time < prev:
+		if prev_best <= 0.0 or finish_time < prev_best:
 			best_times[course_id] = finish_time
+			new_record = (prev_best > 0.0)
 	save_progress()
-	return newly_earned
+	return {
+		"newly_earned_trophy": newly_earned,
+		"new_record": new_record,
+		"best_time": float(best_times[course_id]),
+	}
 
 
 func trophy_count() -> int:

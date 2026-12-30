@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bxy107gri0vei"
-path="res://.godot/imported/fairy_rainbow_RBPet_GoldTex.png-bfef21de4893984d1ca436b870502f9b.ctex"
+uid="uid://birmfwrpys8ls"
+path="res://.godot/imported/crescent_moon_WorldPaletteTex.png-0c6ebe809f2c9a33c8be74a105b1d30f.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "3f8a6a419088eaeeb408ba38188b1677"
+"md5": "683984fc4b53a6554016da4bed6f79bf"
 }
 
 [deps]
 
-source_file="res://assets/models/fairy_rainbow_RBPet_GoldTex.png"
-dest_files=["res://.godot/imported/fairy_rainbow_RBPet_GoldTex.png-bfef21de4893984d1ca436b870502f9b.ctex"]
+source_file="res://assets/models/crescent_moon_WorldPaletteTex.png"
+dest_files=["res://.godot/imported/crescent_moon_WorldPaletteTex.png-0c6ebe809f2c9a33c8be74a105b1d30f.ctex"]
 
 [params]
 

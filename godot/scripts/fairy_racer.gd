@@ -3,13 +3,13 @@ class_name FairyRacer
 
 # Lean, silky-smooth fairy flight controller (Player & AI) — 100% Blender GLB assets!
 # Features:
-# - Loads high-detail Blender v4 fairy_star.glb / fairy_rainbow.glb + WingLeft / WingRight flapping
-# - Frame-rate independent exponential smoothing (silky at 30, 60, or 120 FPS!)
+# - High-detail Blender v5 fairy_star.glb / fairy_rainbow.glb + WingLeft / WingRight flapping
+# - Frame-rate independent exponential smoothing everywhere (player & AI!)
 # - Cloud-to-cloud bounce + cloud-bounce rhythm speed chain
 # - Golden & Rainbow speed-ring turbo combos
-# - Collectible spinning Golden Sky Stars (+top speed up to 10 stars + boost fill!)
-# - Mario-Kart-style Slipstream drafting behind rival fairy!
-# - Blender shadow_blob.glb cloud shadow, Blender sky_star.glb sparkle dust & updraft_swirl.glb vortex!
+# - Magnetic golden sky stars (+top speed up to 10 stars + boost fill!)
+# - Mario-Kart-style Slipstream drafting behind rival fairy
+# - Shader-driven glowing silk RibbonTrail, shadow_blob.glb, updraft_swirl.glb & 3D star sparkles!
 
 signal cloud_bounced(racer: FairyRacer, is_boost_cloud: bool, cloud_chain: int, world_pos: Vector3)
 signal ring_passed(racer: FairyRacer, is_rainbow: bool, combo: int, world_pos: Vector3)
@@ -68,6 +68,7 @@ var _ai_target_lat: float = 0.0
 var _ai_target_alt: float = 2.2
 var _ai_miss_seed: int = 0
 var _celebrate_mode: bool = false
+var _celebrate_winner: bool = false
 var _showcase_mode: bool = false
 var _spin_timer: float = 0.0
 
@@ -120,21 +121,21 @@ func _rebuild_visuals() -> void:
 	_wing_left = _find_node_by_name(_model_root, "WingLeft")
 	_wing_right = _find_node_by_name(_model_root, "WingRight")
 
-	# Dynamic 3D Flight Ribbon Trail
+	# Dynamic Shader-Powered Silk Flight Ribbon Trail
 	_trail = RibbonTrail.new()
 	_trail.is_rainbow = (fairy_type == GameData.FAIRY_RAINBOW)
-	_trail.max_points = 22 if GameData.is_mobile_device() else 30
-	_trail.base_width = 0.60
+	_trail.max_points = 24 if GameData.is_mobile_device() else 32
+	_trail.base_width = 0.62
 	add_child(_trail)
 
-	# Blender Soft Cloud Shadow Disc (shadow_blob.glb!)
+	# Blender Soft Cloud Shadow Disc (shadow_blob.glb + radial feathered shadow shader!)
 	var sh_scn := load("res://assets/models/shadow_blob.glb") as PackedScene
 	_shadow_node = sh_scn.instantiate() as Node3D
 	_shadow_node.top_level = true
 	_shadow_node.visible = false
-	for ch in _shadow_node.get_children():
-		if ch is GeometryInstance3D:
-			(ch as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var sh_mat := ShaderMaterial.new()
+	sh_mat.shader = load("res://shaders/shadow_blob.gdshader")
+	_apply_shadow_mat_rec(_shadow_node, sh_mat)
 	add_child(_shadow_node)
 
 	# Blender Spiral Updraft Vortex (updraft_swirl.glb!)
@@ -148,18 +149,18 @@ func _rebuild_visuals() -> void:
 	# Fairy Dust Trail using genuine 20-tri Blender 3D Star Mesh (sky_star.glb!)
 	_sparkle_particles = GPUParticles3D.new()
 	_sparkle_particles.amount = 14 if GameData.is_mobile_device() else 24
-	_sparkle_particles.lifetime = 0.62
+	_sparkle_particles.lifetime = 0.65
 	_sparkle_particles.local_coords = false
 	var pmat := ParticleProcessMaterial.new()
 	pmat.direction = Vector3(0, 0, 1)
-	pmat.spread = 32.0
+	pmat.spread = 34.0
 	pmat.initial_velocity_min = 1.0
-	pmat.initial_velocity_max = 2.8
+	pmat.initial_velocity_max = 3.0
 	pmat.gravity = Vector3(0, -1.0, 0)
 	pmat.angular_velocity_min = -180.0
 	pmat.angular_velocity_max = 180.0
-	pmat.scale_min = 0.16
-	pmat.scale_max = 0.34
+	pmat.scale_min = 0.14
+	pmat.scale_max = 0.30
 	_sparkle_particles.process_material = pmat
 
 	var star_scn := load("res://assets/models/sky_star.glb") as PackedScene
@@ -168,6 +169,15 @@ func _rebuild_visuals() -> void:
 		_sparkle_particles.draw_pass_1 = star_mesh
 	_sparkle_particles.position = Vector3(0.0, 0.85, 0.42)
 	_model_pivot.add_child(_sparkle_particles)
+
+
+func _apply_shadow_mat_rec(node: Node, mat: Material) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.material_override = mat
+	for c in node.get_children():
+		_apply_shadow_mat_rec(c, mat)
 
 
 func _find_node_by_name(node: Node, target: String) -> Node3D:
@@ -182,6 +192,7 @@ func _find_node_by_name(node: Node, target: String) -> Node3D:
 
 func reset_for_race(course: CourseBuilder, start_lat: float) -> void:
 	_celebrate_mode = false
+	_celebrate_winner = false
 	_showcase_mode = false
 	progress = 10.0
 	lateral = start_lat
@@ -223,6 +234,7 @@ func reset_for_race(course: CourseBuilder, start_lat: float) -> void:
 func set_showcase_pose(world_pos: Vector3, look_yaw_deg: float) -> void:
 	_showcase_mode = true
 	_celebrate_mode = false
+	_celebrate_winner = false
 	global_position = world_pos
 	rotation_degrees = Vector3(0.0, look_yaw_deg, 0.0)
 	_model_pivot.rotation = Vector3.ZERO
@@ -234,11 +246,13 @@ func set_showcase_pose(world_pos: Vector3, look_yaw_deg: float) -> void:
 
 func trigger_happy_spin() -> void:
 	_spin_timer = 0.55
+	_flap_burst = 0.9
 
 
 func set_podium_pose(world_pos: Vector3, look_yaw_deg: float, is_winner: bool) -> void:
 	_showcase_mode = false
 	_celebrate_mode = true
+	_celebrate_winner = is_winner
 	global_position = world_pos
 	rotation_degrees = Vector3(0.0, look_yaw_deg, 0.0)
 	_model_pivot.rotation = Vector3.ZERO
@@ -249,18 +263,21 @@ func set_podium_pose(world_pos: Vector3, look_yaw_deg: float, is_winner: bool) -
 
 
 func update_idle_animation(delta: float, elapsed: float, bob_amp: float = 0.14) -> void:
-	var speed_mult := 1.75 if _celebrate_mode else 1.0
-	_animate_wings(delta, 7.2 * speed_mult, 0.0, 0.34)
-	_model_pivot.position.y = sin(elapsed * 2.8 + _ai_wobble_seed) * bob_amp
+	var speed_mult := 1.85 if _celebrate_winner else (1.35 if _celebrate_mode else 1.0)
+	_animate_wings(delta, 7.2 * speed_mult, 0.0, 0.36)
+	var extra_hop := absf(sin(elapsed * 3.4)) * 0.14 if _celebrate_winner else 0.0
+	_model_pivot.position.y = sin(elapsed * 2.8 + _ai_wobble_seed) * bob_amp + extra_hop
 	if _spin_timer > 0.0:
 		_spin_timer = maxf(0.0, _spin_timer - delta)
 		_model_pivot.rotation.y = (1.0 - _spin_timer / 0.55) * TAU
+	elif _celebrate_winner:
+		_model_pivot.rotation.y = sin(elapsed * 2.6) * 0.30
 	elif _celebrate_mode:
-		_model_pivot.rotation.y = sin(elapsed * 2.4) * 0.28
+		_model_pivot.rotation.y = sin(elapsed * 1.9 + 1.0) * 0.18
 	else:
 		_model_pivot.rotation.y = sin(elapsed * 1.4 + _ai_wobble_seed) * 0.14
 	_model_pivot.rotation.x = 0.0
-	_model_pivot.rotation.z = 0.0
+	_model_pivot.rotation.z = sin(elapsed * 2.6) * 0.06 if _celebrate_winner else 0.0
 
 
 func _animate_wings(delta: float, freq: float, sweep_back: float, amp: float) -> void:
@@ -318,7 +335,7 @@ func step_race(
 
 	# --- AI BRAIN ---
 	if is_ai:
-		var ai_cmd := _compute_ai_steering(course, diff_cfg, elapsed, rival.progress)
+		var ai_cmd := _compute_ai_steering(course, diff_cfg, elapsed, rival.progress, delta)
 		in_lat = ai_cmd.x
 		in_alt = ai_cmd.y
 		want_boost_tap = ai_cmd.z > 0.5
@@ -332,23 +349,23 @@ func step_race(
 	# --- SIMPLE STEERING ALTITUDE ASSIST ---
 	if not is_ai and simple_steering:
 		var desired_alt := _find_assist_altitude(course)
-		in_alt = clampf((desired_alt - altitude) * 0.42, -0.85, 0.85)
+		in_alt = clampf((desired_alt - altitude) * 0.44, -0.85, 0.85)
 
 	# --- SLIPSTREAM DRAFTING BEHIND RIVAL FAIRY! ---
 	if not is_ai and not finished and rival != null:
 		var ahead_d := rival.progress - progress
 		var d_lat := absf(rival.lateral - lateral)
 		var d_alt := absf(rival.altitude - altitude)
-		if ahead_d > 4.0 and ahead_d < 24.0 and d_lat < 4.5 and d_alt < 4.5:
-			slipstream_charge = minf(1.0, slipstream_charge + delta * 1.15)
+		if ahead_d > 3.5 and ahead_d < 25.0 and d_lat < 4.8 and d_alt < 4.8:
+			slipstream_charge = minf(1.0, slipstream_charge + delta * 1.20)
 			if slipstream_charge >= 0.95 and not slipstream_active:
 				slipstream_active = true
-				turbo_timer = maxf(turbo_timer, 1.35)
-				turbo_power = maxf(turbo_power, 12.5)
-				boost_energy = minf(1.0, boost_energy + 0.35)
+				turbo_timer = maxf(turbo_timer, 1.40)
+				turbo_power = maxf(turbo_power, 13.0)
+				boost_energy = minf(1.0, boost_energy + 0.36)
 				slipstream_triggered.emit(self)
 		else:
-			slipstream_charge = maxf(0.0, slipstream_charge - delta * 0.9)
+			slipstream_charge = maxf(0.0, slipstream_charge - delta * 0.95)
 			if slipstream_charge < 0.2:
 				slipstream_active = false
 
@@ -357,14 +374,14 @@ func step_race(
 	if want_boost_tap and boost_energy >= 0.24 and not finished:
 		boost_energy = maxf(0.0, boost_energy - 0.26)
 		turbo_timer = maxf(turbo_timer, 0.68)
-		turbo_power = maxf(turbo_power, 12.0)
+		turbo_power = maxf(turbo_power, 12.2)
 		vel_alt = maxf(vel_alt, 5.4)
 		_flap_burst = 1.0
 		wing_boosted.emit(self, global_position)
 	elif want_boost_hold and boost_energy > 0.05 and not finished:
 		boost_energy = maxf(0.0, boost_energy - delta * 0.36)
 		turbo_timer = maxf(turbo_timer, 0.15)
-		turbo_power = maxf(turbo_power, 8.8)
+		turbo_power = maxf(turbo_power, 9.0)
 		_flap_burst = maxf(_flap_burst, 0.45)
 
 	# --- FORWARD SPEED (base + stars + cloud rhythm + diving + ring combo + turbo!) ---
@@ -374,14 +391,18 @@ func step_race(
 	var combo_bonus := float(mini(combo_count, 6)) * 1.50
 	var target_spd := base_spd + star_bonus + cloud_bonus + dive_bonus + combo_bonus + turbo_power
 	if finished:
-		target_spd = base_spd * 0.55
-	target_spd = clampf(target_spd, 14.0, max_spd + 12.0)
+		# Smoothly decelerate into victory hover over the finish cloud instead of clipping past track end!
+		var rem_track := maxf(0.0, (course.track_length - 10.0) - progress)
+		target_spd = clampf(rem_track * 1.35, 3.0, base_spd * 0.55)
+		in_lat = clampf(-lateral * 0.25, -0.5, 0.5)
+		in_alt = clampf((2.4 - altitude) * 0.35, -0.5, 0.5)
+	target_spd = clampf(target_spd, 3.0 if finished else 14.0, max_spd + 12.0)
 
-	var accel_rate := 5.8 if target_spd > forward_speed else 2.6
+	var accel_rate := 5.8 if target_spd > forward_speed else 2.8
 	forward_speed = lerpf(forward_speed, target_spd, _exp_alpha(accel_rate, delta))
 
-	# --- LATERAL & VERTICAL GLIDE PHYSICS (exponentially smoothed!) ---
-	vel_lat = lerpf(vel_lat, in_lat * 17.8, _exp_alpha(7.8, delta))
+	# --- LATERAL & VERTICAL GLIDE PHYSICS ---
+	vel_lat = lerpf(vel_lat, in_lat * 18.0, _exp_alpha(8.0, delta))
 	lateral = clampf(lateral + vel_lat * delta, -12.5, 12.5)
 	if absf(lateral) >= 12.4:
 		vel_lat *= 0.45
@@ -395,7 +416,6 @@ func step_race(
 		altitude = 12.2
 		vel_alt = minf(vel_alt, 0.0)
 
-	# Gentle warm updraft rescue with swirling Blender wind funnel!
 	if altitude < -5.6:
 		altitude = -5.6
 		vel_alt = 10.8
@@ -404,14 +424,14 @@ func step_race(
 			_updraft_cooldown = 1.4
 			updraft_saved.emit(self)
 
-	progress += forward_speed * delta
+	progress = minf(progress + forward_speed * delta, course.track_length - 4.0)
 
 	# --- INTERACTIONS ---
 	_check_clouds_and_shadow(course)
 	if not finished:
 		_check_rings(course)
 		if not is_ai:
-			_check_stars(course)
+			_check_stars(course, delta)
 
 	var finish_line_d := course.track_length - 28.0
 	if not finished and progress >= finish_line_d:
@@ -438,8 +458,9 @@ func step_race(
 
 	var trail_pos := global_position + tb.z * 0.72 + tb.y * 0.64
 	var trail_right := (tb.x * cos(_roll_angle) + tb.y * sin(_roll_angle)).normalized()
-	var width_scale := 0.85 + speed_ratio * 0.75 + (0.45 if turbo_timer > 0.0 else 0.0)
-	_trail.push_sample(trail_pos, trail_right, width_scale, delta)
+	var width_scale := 0.85 + speed_ratio * 0.72 + (0.45 if turbo_timer > 0.0 else 0.0)
+	var boost_glow := clampf(turbo_power / 16.0, 0.0, 1.0)
+	_trail.push_sample(trail_pos, trail_right, width_scale, delta, boost_glow)
 
 
 func _check_clouds_and_shadow(course: CourseBuilder) -> void:
@@ -481,7 +502,7 @@ func _check_clouds_and_shadow(course: CourseBuilder) -> void:
 		_shadow_node.visible = true
 		_shadow_node.global_position = shadow_pos
 		var h_dist := clampf(global_position.y - shadow_pos.y, 0.0, 12.0)
-		var sc := lerpf(1.0, 0.45, h_dist / 12.0)
+		var sc := lerpf(1.05, 0.45, h_dist / 12.0)
 		_shadow_node.scale = Vector3(sc, 1.0, sc)
 	else:
 		_shadow_node.visible = false
@@ -512,22 +533,28 @@ func _check_rings(course: CourseBuilder) -> void:
 			ring_passed.emit(self, is_rb, combo_count, r["pos"])
 
 
-func _check_stars(course: CourseBuilder) -> void:
+func _check_stars(course: CourseBuilder, delta: float) -> void:
+	var fairy_pos := global_position
 	for i in range(course.stars.size()):
 		var s: Dictionary = course.stars[i]
 		if bool(s["collected"]):
 			continue
-		if absf(progress - float(s["progress"])) > 3.6:
+		var dp := absf(progress - float(s["progress"]))
+		if dp > 9.0:
 			continue
-		var d_lat := lateral - float(s["lateral"])
-		var d_alt := altitude - float(s["altitude"])
-		if d_lat * d_lat + d_alt * d_alt <= 9.5:
+		var snode: Node3D = s["node"]
+		var dist_sq := snode.global_position.distance_squared_to(fairy_pos)
+		# Gentle magnetic pull when flying nearby so star pickups feel joyous & forgiving!
+		if dist_sq < 42.0 and dist_sq > 10.5:
+			snode.global_position = snode.global_position.lerp(fairy_pos, _exp_alpha(12.0, delta))
+		if dist_sq <= 11.5:
+			var pop_pos := snode.global_position
 			course.collect_star(i)
 			stars_collected += 1
 			boost_energy = minf(1.0, boost_energy + 0.16)
 			turbo_timer = maxf(turbo_timer, 0.35)
 			turbo_power = maxf(turbo_power, 5.2)
-			star_collected.emit(self, stars_collected, s["base_pos"])
+			star_collected.emit(self, stars_collected, pop_pos)
 
 
 func _find_assist_altitude(course: CourseBuilder) -> float:
@@ -542,7 +569,7 @@ func _find_assist_altitude(course: CourseBuilder) -> float:
 	return 2.4
 
 
-func _compute_ai_steering(course: CourseBuilder, diff_cfg: Dictionary, elapsed: float, rival_progress: float) -> Vector3:
+func _compute_ai_steering(course: CourseBuilder, diff_cfg: Dictionary, elapsed: float, rival_progress: float, delta: float = 0.016) -> Vector3:
 	var skill := float(diff_cfg["ai_ring_skill"])
 	var found := false
 	var t_lat := sin(elapsed * 0.9 + _ai_wobble_seed) * 3.5
@@ -570,8 +597,9 @@ func _compute_ai_steering(course: CourseBuilder, diff_cfg: Dictionary, elapsed: 
 				t_alt = float(c["altitude"]) + 0.8
 				break
 
-	_ai_target_lat = lerpf(_ai_target_lat, t_lat, 0.14)
-	_ai_target_alt = lerpf(_ai_target_alt, t_alt, 0.14)
+	var ai_alpha := _exp_alpha(8.5, delta)
+	_ai_target_lat = lerpf(_ai_target_lat, t_lat, ai_alpha)
+	_ai_target_alt = lerpf(_ai_target_alt, t_alt, ai_alpha)
 
 	var sx := clampf((_ai_target_lat - lateral) * 0.24, -0.92, 0.92)
 	var sy := clampf((_ai_target_alt - altitude) * 0.34, -0.82, 0.85)

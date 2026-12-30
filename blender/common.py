@@ -5,8 +5,8 @@ import bpy
 import bmesh
 from mathutils import Vector, Euler, Matrix
 
-PROJECT_ROOT = "/home/exl999/.gemini/antigravity/scratch/wolkenrace"
-BLENDER_DIR = os.path.join(PROJECT_ROOT, "blender")
+BLENDER_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(BLENDER_DIR)
 PREVIEW_DIR = os.path.join(BLENDER_DIR, "previews")
 MODELS_DIR = os.path.join(PROJECT_ROOT, "godot", "assets", "models")
 
@@ -41,6 +41,7 @@ def make_material(
     emission_strength: float = 0.0,
     alpha: float = 1.0,
     double_sided: bool = False,
+    specular: float = 0.35,
 ):
     if name in bpy.data.materials:
         return bpy.data.materials[name]
@@ -51,6 +52,8 @@ def make_material(
     bsdf.inputs["Base Color"].default_value = rgba
     bsdf.inputs["Roughness"].default_value = roughness
     bsdf.inputs["Metallic"].default_value = metallic
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = specular
     if alpha < 1.0 and "Alpha" in bsdf.inputs:
         bsdf.inputs["Alpha"].default_value = alpha
     if emission_hex and emission_strength > 0.0:
@@ -106,6 +109,75 @@ def create_mesh_obj(name: str, bm: bmesh.types.BMesh, mat=None, smooth: bool = T
     if mat is not None:
         assign_material(obj, mat)
     set_smooth(obj, smooth)
+    return obj
+
+
+def create_lathe_mesh(
+    name: str,
+    profile_rz: list[tuple[float, float]],
+    segments: int = 24,
+    location=(0, 0, 0),
+    rotation=(0, 0, 0),
+    scale=(1, 1, 1),
+    mat=None,
+    smooth: bool = True,
+    parent=None,
+    atlas_col: int | None = None,
+    cap_bottom: bool = True,
+    cap_top: bool = True,
+):
+    """Create a smooth revolved solid from [(radius, z), ...] with clean UVs."""
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    rings = []
+    n_p = len(profile_rz)
+    z_min = min(p[1] for p in profile_rz)
+    z_max = max(p[1] for p in profile_rz)
+    dz = max(1e-5, z_max - z_min)
+
+    u_lo = (atlas_col + 0.14) / 8.0 if atlas_col is not None else 0.0
+    u_hi = (atlas_col + 0.86) / 8.0 if atlas_col is not None else 1.0
+
+    for rad, z in profile_rz:
+        v_uv = max(0.03, min(0.97, (z - z_min) / dz))
+        ring = []
+        for j in range(segments):
+            ang = 2.0 * math.pi * j / segments
+            ring.append(bm.verts.new((rad * math.cos(ang), rad * math.sin(ang), z)))
+        rings.append((ring, v_uv))
+
+    for i in range(n_p - 1):
+        r0, v0 = rings[i]
+        r1, v1 = rings[i + 1]
+        for j in range(segments):
+            nj = (j + 1) % segments
+            f = bm.faces.new((r0[j], r0[nj], r1[nj], r1[j]))
+            u0 = u_lo + (u_hi - u_lo) * (j / segments)
+            u1 = u_lo + (u_hi - u_lo) * ((j + 1) / segments)
+            for lp, uv in zip(f.loops, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]):
+                lp[uv_layer].uv = uv
+
+    u_mid = 0.5 * (u_lo + u_hi)
+    if cap_bottom and profile_rz[0][0] > 0.002:
+        cb = bm.verts.new((0.0, 0.0, profile_rz[0][1]))
+        for j in range(segments):
+            nj = (j + 1) % segments
+            f = bm.faces.new((cb, rings[0][0][nj], rings[0][0][j]))
+            for lp in f.loops:
+                lp[uv_layer].uv = (u_mid, 0.05)
+    if cap_top and profile_rz[-1][0] > 0.002:
+        ct = bm.verts.new((0.0, 0.0, profile_rz[-1][1]))
+        for j in range(segments):
+            nj = (j + 1) % segments
+            f = bm.faces.new((ct, rings[-1][0][j], rings[-1][0][nj]))
+            for lp in f.loops:
+                lp[uv_layer].uv = (u_mid, 0.95)
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    obj = create_mesh_obj(name, bm, mat=mat, smooth=smooth, parent=parent)
+    obj.location = location
+    obj.rotation_euler = rotation
+    obj.scale = scale
     return obj
 
 
@@ -277,10 +349,8 @@ def create_extruded_profile(
     cx = sum(p[0] for p in pts_2d) / len(pts_2d)
     cz = sum(p[1] for p in pts_2d) / len(pts_2d)
     half_t = thickness * 0.5
-    max_d = max((math.hypot(p[0] - cx, p[1] - cz) for p in pts_2d), default=1.0)
 
     def bend(x, z):
-        # Graceful backward sweep curve along Y based on distance from pivot
         return -curve_y * (x * x)
 
     rim = []
@@ -376,7 +446,7 @@ def setup_studio_render(
     scene.render.engine = "BLENDER_EEVEE"
     scene.view_settings.view_transform = "Standard"
     scene.view_settings.look = "None"
-    scene.view_settings.exposure = 0.08
+    scene.view_settings.exposure = 0.05
     scene.render.resolution_x = res[0]
     scene.render.resolution_y = res[1]
     scene.render.resolution_percentage = 100
@@ -387,7 +457,7 @@ def setup_studio_render(
     world.use_nodes = True
     bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
     bg.inputs[0].default_value = hex_to_linear(bg_hex)
-    bg.inputs[1].default_value = 0.95
+    bg.inputs[1].default_value = 0.92
 
     if not isinstance(target_objs, (list, tuple)):
         target_objs = [target_objs]
@@ -418,21 +488,32 @@ def setup_studio_render(
         size = 2.0
 
     lights = []
+    # Warm sunlit 3/4 front key light (illuminates face & trophy warmly!)
     sun1_data = bpy.data.lights.new("KeySun", type="SUN")
-    sun1_data.energy = 3.0
-    sun1_data.color = (1.0, 0.97, 0.90)
+    sun1_data.energy = 2.65
+    sun1_data.color = (1.0, 0.96, 0.88)
     sun1 = bpy.data.objects.new("KeySun", sun1_data)
-    sun1.rotation_euler = (math.radians(46), math.radians(-16), math.radians(32))
+    sun1.rotation_euler = (math.radians(-42), math.radians(16), math.radians(-26))
     link_obj(sun1)
     lights.append(sun1)
 
+    # Soft peach-cream bounce fill from opposite front side (keeps skin warm & luminous!)
     sun2_data = bpy.data.lights.new("FillSun", type="SUN")
-    sun2_data.energy = 1.4
-    sun2_data.color = (0.82, 0.90, 1.0)
+    sun2_data.energy = 1.45
+    sun2_data.color = (1.0, 0.93, 0.88)
     sun2 = bpy.data.objects.new("FillSun", sun2_data)
-    sun2.rotation_euler = (math.radians(60), math.radians(12), math.radians(-145))
+    sun2.rotation_euler = (math.radians(-26), math.radians(-18), math.radians(38))
     link_obj(sun2)
     lights.append(sun2)
+
+    # Crisp rim light separating hair & wings from backdrop
+    sun3_data = bpy.data.lights.new("RimSun", type="SUN")
+    sun3_data.energy = 1.20
+    sun3_data.color = (0.94, 0.97, 1.0)
+    sun3 = bpy.data.objects.new("RimSun", sun3_data)
+    sun3.rotation_euler = (math.radians(48), math.radians(0), math.radians(165))
+    link_obj(sun3)
+    lights.append(sun3)
 
     cam_data = bpy.data.cameras.new("PreviewCam")
     cam_data.lens = lens

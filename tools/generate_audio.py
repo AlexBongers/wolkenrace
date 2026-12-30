@@ -1,7 +1,12 @@
-"""Generate lush, joyful fairytale music & SFX for Wolkenrace!
+"""Generate lush, joyful fairytale music & SFX for Wolkenrace v5!
 Uses pure Python DSP synthesis (harp plucks, celesta bells, warm flute lead,
-pizzicato bass, soft percussion, filtered wind loops, stereo chorus/reverb)
-and encodes looping music tracks to compact MP3 via ffmpeg.
+marimba/pizzicato bass, soft percussion, filtered wind loops, stereo shimmer reverb)
+and encodes looping music tracks to compact MP3 via ffmpeg:
+  - menu_music.mp3   (Dreamy fairy title waltz in F major)
+  - race_sunny.mp3   (Soaring bright C-major cloud race theme, 140 BPM)
+  - race_sunset.mp3  (Warm golden-hour G-major rainbow sunset theme, 136 BPM)
+  - race_starry.mp3  (Sparkling fast D-major starlight express theme, 146 BPM)
+Plus 16 custom fairy SFX WAVs (star pickup, slipstream, overtake, boost-start, rings, clouds, fanfares).
 """
 import math
 import os
@@ -10,7 +15,8 @@ import struct
 import subprocess
 import wave
 
-PROJECT_ROOT = "/home/exl999/.gemini/antigravity/scratch/wolkenrace"
+TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(TOOLS_DIR)
 OUT_DIR = os.path.join(PROJECT_ROOT, "godot", "assets", "audio")
 SR = 44100
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -103,6 +109,23 @@ def synth_bell(freq: float, dur: float, amp: float = 0.45, brightness: float = 1
             + 0.38 * brightness * math.sin(w * 2.0 * i) * d2
             + 0.18 * brightness * math.sin(w * 3.0 * i + 0.4) * d3
             + 0.08 * brightness * math.sin(w * 4.01 * i) * math.exp(-t * 18.0)
+        )
+        out[i] = s * att * amp
+    return out
+
+
+def synth_marimba(freq: float, dur: float, amp: float = 0.40) -> list[float]:
+    """Warm wooden sunset marimba strike with rich fourth harmonic."""
+    n = int(SR * dur)
+    out = [0.0] * n
+    w = 2.0 * math.pi * freq / SR
+    for i in range(n):
+        t = i / SR
+        att = min(1.0, t / 0.004)
+        s = (
+            0.84 * math.sin(w * i) * math.exp(-t * 7.5)
+            + 0.24 * math.sin(w * 4.0 * i) * math.exp(-t * 24.0)
+            + 0.08 * math.sin(w * 2.0 * i) * math.exp(-t * 12.0)
         )
         out[i] = s * att * amp
     return out
@@ -331,7 +354,6 @@ def make_sfx_all():
     n = int(SR * dur)
     rng = random.Random(707)
     raw = [rng.uniform(-1.0, 1.0) for _ in range(n)]
-    # Circular smoothing so loop point has ZERO click!
     buf = list(raw)
     for _ in range(4):
         nxt = [0.0] * n
@@ -357,7 +379,6 @@ def make_sfx_all():
         add_mono(buf, st, synth_flute(midi_to_hz(m), nd + 0.12, 0.45))
         add_mono(buf, st, synth_bell(midi_to_hz(m), nd + 0.55, 0.42, 1.35))
         add_mono(buf, st, synth_harp(midi_to_hz(m - 12), nd + 0.45, 0.32))
-    # Sparkling ascending fairy harp glissando over final chord!
     gliss = [72, 74, 76, 79, 81, 84, 86, 88, 91, 96]
     for idx, m in enumerate(gliss):
         add_mono(buf, 1.08 + idx * 0.065, synth_bell(midi_to_hz(m), 1.1, 0.34, 1.45))
@@ -380,14 +401,64 @@ def make_sfx_all():
         add_mono(buf, idx * 0.045, synth_bell(midi_to_hz(m), 0.32, 0.45, 1.4))
     save_wav_mono("fairy_select.wav", buf)
 
+    # 13. Star Pickup (dedicated magical 2-note twinkle chime!)
+    buf = [0.0] * int(SR * 0.38)
+    add_mono(buf, 0.00, synth_bell(midi_to_hz(84), 0.26, 0.55, 1.45))
+    add_mono(buf, 0.055, synth_bell(midi_to_hz(91), 0.30, 0.58, 1.55))
+    add_mono(buf, 0.00, synth_harp(midi_to_hz(79), 0.24, 0.28))
+    save_wav_mono("star_pickup.wav", buf)
+
+    # 14. Slipstream Trigger (breezy ascending shimmer rush!)
+    dur = 0.62
+    buf = [0.0] * int(SR * dur)
+    rng = random.Random(808)
+    prev = 0.0
+    phase = 0.0
+    for i in range(len(buf)):
+        t = i / SR
+        p = t / dur
+        prev = 0.66 * prev + 0.34 * rng.uniform(-1.0, 1.0)
+        f = 360.0 + 820.0 * (p ** 0.85)
+        phase += 2.0 * math.pi * f / SR
+        env = min(1.0, t / 0.04) * ((1.0 - p) ** 1.1)
+        buf[i] = (prev * 0.44 + math.sin(phase) * 0.26) * env
+    for idx, m in enumerate((74, 79, 86)):
+        add_mono(buf, 0.03 + idx * 0.045, synth_bell(midi_to_hz(m), 0.36, 0.36, 1.4))
+    save_wav_mono("slipstream.wav", buf)
+
+    # 15. Overtake 1st Place Sting (joyful bright double-sparkle!)
+    buf = [0.0] * int(SR * 0.55)
+    for idx, m in enumerate((79, 84, 88)):
+        add_mono(buf, idx * 0.055, synth_bell(midi_to_hz(m), 0.38, 0.48, 1.35))
+        add_mono(buf, idx * 0.055, synth_flute(midi_to_hz(m), 0.22, 0.25))
+    save_wav_mono("overtake.wav", buf)
+
+    # 16. Super Boost-Start (rocket-fairy burst on GO!)
+    dur = 0.82
+    buf = [0.0] * int(SR * dur)
+    phase = 0.0
+    rng = random.Random(909)
+    prev = 0.0
+    for i in range(len(buf)):
+        t = i / SR
+        p = t / dur
+        f = 240.0 + 960.0 * (p ** 0.7)
+        phase += 2.0 * math.pi * f / SR
+        prev = 0.68 * prev + 0.32 * rng.uniform(-1.0, 1.0)
+        env = min(1.0, t / 0.02) * ((1.0 - p) ** 1.25)
+        buf[i] = (math.sin(phase) * 0.42 + prev * 0.36) * env
+    for idx, m in enumerate((72, 79, 84, 88, 96)):
+        add_mono(buf, idx * 0.04, synth_bell(midi_to_hz(m), 0.48, 0.42, 1.5))
+    save_wav_mono("boost_start.wav", buf)
+
 
 # ==================== MUSIC TRACKS ====================
 
 def make_menu_music():
-    """Dreamy cheerful fairy title waltz/music-box in F major (16 bars at 112 BPM -> ~17.14s)."""
+    """Dreamy cheerful fairy title waltz/music-box in F major (8 bars at 112 BPM -> ~17.14s)."""
     bpm = 112.0
     beat = 60.0 / bpm
-    beats_total = 32  # 8 bars of 4/4
+    beats_total = 32
     n = int(SR * beats_total * beat)
     L = [0.0] * n
     R = [0.0] * n
@@ -403,7 +474,6 @@ def make_menu_music():
         (60, [64, 67, 70, 76]),  # C7
     ]
     melody = [
-        # (beat_pos, midi, dur_beats)
         (0.0, 77, 1.0), (1.0, 81, 0.5), (1.5, 84, 1.0), (2.5, 81, 0.5), (3.0, 79, 1.0),
         (4.0, 79, 1.0), (5.0, 82, 0.5), (5.5, 86, 1.0), (6.5, 84, 0.5), (7.0, 81, 1.0),
         (8.0, 84, 1.5), (9.5, 81, 0.5), (10.0, 79, 1.0), (11.0, 77, 1.0),
@@ -437,33 +507,19 @@ def make_race_sunny():
     """Exhilarating bright Nintendo-style soaring cloud-race theme in C major (140 BPM, 16 bars)."""
     bpm = 140.0
     beat = 60.0 / bpm
-    beats_total = 64  # 16 bars of 4/4 (~27.4s loop)
+    beats_total = 64
     n = int(SR * beats_total * beat)
     L = [0.0] * n
     R = [0.0] * n
 
-    # 16-bar uplifting chord progression
     chords = [
-        (48, [60, 64, 67, 72]),  # C
-        (55, [62, 67, 71, 74]),  # G
-        (57, [60, 64, 69, 72]),  # Am
-        (53, [60, 65, 69, 72]),  # F
-        (48, [60, 64, 67, 72]),  # C
-        (53, [60, 65, 69, 72]),  # F
-        (50, [62, 65, 69, 74]),  # Dm
-        (55, [62, 67, 71, 74]),  # G
-        (53, [60, 65, 69, 72]),  # F
-        (55, [62, 67, 71, 74]),  # G
-        (52, [64, 67, 71, 76]),  # Em
-        (57, [64, 69, 72, 76]),  # Am
-        (53, [60, 65, 69, 72]),  # F
-        (50, [62, 65, 69, 74]),  # Dm
-        (55, [62, 67, 71, 74]),  # G
-        (55, [65, 67, 71, 74]),  # G7
+        (48, [60, 64, 67, 72]), (55, [62, 67, 71, 74]), (57, [60, 64, 69, 72]), (53, [60, 65, 69, 72]),
+        (48, [60, 64, 67, 72]), (53, [60, 65, 69, 72]), (50, [62, 65, 69, 74]), (55, [62, 67, 71, 74]),
+        (53, [60, 65, 69, 72]), (55, [62, 67, 71, 74]), (52, [64, 67, 71, 76]), (57, [64, 69, 72, 76]),
+        (53, [60, 65, 69, 72]), (50, [62, 65, 69, 74]), (55, [62, 67, 71, 74]), (55, [65, 67, 71, 74]),
     ]
 
     melody = [
-        # Section A (soaring joyful hook!)
         (0.0, 76, 0.75), (0.75, 79, 0.75), (1.5, 84, 1.0), (2.5, 83, 0.5), (3.0, 79, 1.0),
         (4.0, 79, 0.75), (4.75, 83, 0.75), (5.5, 86, 1.0), (6.5, 83, 0.5), (7.0, 79, 1.0),
         (8.0, 81, 0.75), (8.75, 84, 0.75), (9.5, 88, 1.0), (10.5, 84, 0.5), (11.0, 81, 1.0),
@@ -472,7 +528,6 @@ def make_race_sunny():
         (20.0, 89, 1.0), (21.0, 88, 0.5), (21.5, 86, 0.5), (22.0, 84, 1.0), (23.0, 81, 1.0),
         (24.0, 86, 1.0), (25.0, 84, 0.5), (25.5, 81, 0.5), (26.0, 79, 1.0), (27.0, 77, 1.0),
         (28.0, 79, 1.5), (29.5, 83, 0.5), (30.0, 86, 1.5), (31.5, 83, 0.5),
-        # Section B (high-flying speed rush!)
         (32.0, 89, 1.0), (33.0, 88, 0.5), (33.5, 86, 0.5), (34.0, 84, 1.0), (35.0, 81, 1.0),
         (36.0, 86, 1.0), (37.0, 84, 0.5), (37.5, 83, 0.5), (38.0, 79, 1.5), (39.5, 83, 0.5),
         (40.0, 88, 1.0), (41.0, 86, 0.5), (41.5, 84, 0.5), (42.0, 83, 1.0), (43.0, 79, 1.0),
@@ -485,7 +540,6 @@ def make_race_sunny():
 
     for bar, (bass_m, arp) in enumerate(chords):
         t0 = bar * 4 * beat
-        # Driving bouncy octave bass & light crisp rhythm
         for b in range(4):
             tb = t0 + b * beat
             bm = bass_m if b % 2 == 0 else bass_m + 12
@@ -493,11 +547,8 @@ def make_race_sunny():
             if b % 2 == 0:
                 add_stereo(L, R, tb, synth_kick(0.13, 0.30), pan=0.0)
             add_stereo(L, R, tb + 0.5 * beat, synth_shaker(0.048, 0.11, seed=bar * 10 + b), pan=0.25 if b % 2 == 0 else -0.25)
-
         for cm in arp[:3]:
             add_stereo(L, R, t0, synth_pad(midi_to_hz(cm), beat * 3.9, 0.085), pan=0.0)
-
-        # Fast sparkling 8th-note fairy harp arpeggio -> instant velocity feel!
         for step in range(8):
             m = arp[step % len(arp)] + (12 if step >= 4 else 0)
             add_stereo(L, R, t0 + step * 0.5 * beat, synth_harp(midi_to_hz(m), beat * 0.55, 0.21), pan=-0.42 if step % 2 == 0 else 0.42)
@@ -511,6 +562,80 @@ def make_race_sunny():
     save_music_mp3("race_sunny.mp3", L, R)
 
 
+def make_race_sunset():
+    """Warm golden-hour Rainbow Evening race theme in G major (136 BPM, 16 bars, marimba + soaring flute + harp!)."""
+    bpm = 136.0
+    beat = 60.0 / bpm
+    beats_total = 64
+    n = int(SR * beats_total * beat)
+    L = [0.0] * n
+    R = [0.0] * n
+
+    chords = [
+        (55, [67, 71, 74, 79]),  # G
+        (52, [64, 67, 71, 76]),  # Em7
+        (48, [64, 67, 72, 76]),  # Cmaj7
+        (50, [66, 69, 74, 78]),  # D
+        (55, [67, 71, 74, 79]),  # G
+        (59, [66, 71, 74, 78]),  # Bm7
+        (48, [64, 67, 72, 76]),  # C
+        (50, [66, 69, 72, 78]),  # D7
+        (48, [64, 67, 72, 76]),  # C
+        (50, [66, 69, 74, 78]),  # D
+        (59, [66, 71, 74, 78]),  # Bm
+        (52, [64, 67, 71, 76]),  # Em
+        (57, [64, 69, 72, 76]),  # Am7
+        (50, [66, 69, 74, 78]),  # D
+        (55, [67, 71, 74, 79]),  # G
+        (50, [67, 69, 72, 78]),  # D7sus
+    ]
+
+    melody = [
+        (0.0, 79, 1.0), (1.0, 83, 0.5), (1.5, 86, 1.0), (2.5, 83, 0.5), (3.0, 81, 1.0),
+        (4.0, 79, 1.0), (5.0, 76, 0.5), (5.5, 79, 1.0), (6.5, 83, 0.5), (7.0, 81, 1.0),
+        (8.0, 79, 0.75), (8.75, 81, 0.75), (9.5, 83, 1.0), (10.5, 86, 0.5), (11.0, 88, 1.0),
+        (12.0, 86, 1.5), (13.5, 83, 0.5), (14.0, 81, 1.5), (15.5, 79, 0.5),
+        (16.0, 79, 1.0), (17.0, 83, 0.5), (17.5, 86, 1.0), (18.5, 88, 0.5), (19.0, 91, 1.0),
+        (20.0, 90, 1.0), (21.0, 86, 1.0), (22.0, 83, 1.5), (23.5, 86, 0.5),
+        (24.0, 88, 1.0), (25.0, 86, 0.5), (25.5, 83, 0.5), (26.0, 81, 1.0), (27.0, 79, 1.0),
+        (28.0, 81, 1.5), (29.5, 83, 0.5), (30.0, 86, 1.5), (31.5, 83, 0.5),
+        (32.0, 88, 1.0), (33.0, 86, 0.5), (33.5, 84, 0.5), (34.0, 83, 1.0), (35.0, 79, 1.0),
+        (36.0, 86, 1.0), (37.0, 84, 0.5), (37.5, 81, 0.5), (38.0, 78, 1.5), (39.5, 81, 0.5),
+        (40.0, 83, 0.75), (40.75, 86, 0.75), (41.5, 90, 1.0), (42.5, 86, 0.5), (43.0, 83, 1.0),
+        (44.0, 88, 1.0), (45.0, 86, 0.5), (45.5, 83, 0.5), (46.0, 79, 1.5), (47.5, 83, 0.5),
+        (48.0, 84, 1.0), (49.0, 83, 0.5), (49.5, 81, 0.5), (50.0, 79, 1.0), (51.0, 76, 1.0),
+        (52.0, 81, 0.75), (52.75, 83, 0.75), (53.5, 86, 1.0), (54.5, 88, 0.5), (55.0, 90, 1.0),
+        (56.0, 91, 1.5), (57.5, 88, 0.5), (58.0, 86, 1.0), (59.0, 83, 1.0),
+        (60.0, 86, 1.0), (61.0, 84, 0.5), (61.5, 81, 0.5), (62.0, 79, 1.0), (63.0, 81, 1.0),
+    ]
+
+    for bar, (bass_m, arp) in enumerate(chords):
+        t0 = bar * 4 * beat
+        for b in range(4):
+            tb = t0 + b * beat
+            bm = bass_m if b % 2 == 0 else bass_m + 7
+            add_stereo(L, R, tb, synth_bass(midi_to_hz(bm), beat * 0.70, 0.35), pan=0.0)
+            if b % 2 == 0:
+                add_stereo(L, R, tb, synth_kick(0.13, 0.28), pan=0.0)
+            add_stereo(L, R, tb + 0.5 * beat, synth_shaker(0.050, 0.10, seed=bar * 17 + b), pan=-0.28 if b % 2 == 0 else 0.28)
+        for cm in arp[:3]:
+            add_stereo(L, R, t0, synth_pad(midi_to_hz(cm), beat * 3.9, 0.095), pan=0.0)
+        # Warm syncopated sunset marimba + harp shimmer!
+        for step in range(8):
+            m = arp[step % len(arp)]
+            add_stereo(L, R, t0 + step * 0.5 * beat, synth_marimba(midi_to_hz(m), beat * 0.48, 0.24), pan=0.38 if step % 2 == 0 else -0.38)
+            if step % 2 == 0:
+                add_stereo(L, R, t0 + step * 0.5 * beat, synth_harp(midi_to_hz(m + 12), beat * 0.75, 0.16), pan=-0.32 if step % 4 == 0 else 0.32)
+
+    for bp, m, db in melody:
+        t = bp * beat
+        add_stereo(L, R, t, synth_flute(midi_to_hz(m), db * beat * 0.94, 0.33), pan=-0.10)
+        add_stereo(L, R, t, synth_bell(midi_to_hz(m), db * beat * 1.12, 0.22, 1.15), pan=0.20)
+
+    L, R = apply_light_reverb_loop(L, R, 0.22)
+    save_music_mp3("race_sunset.mp3", L, R)
+
+
 def make_race_starry():
     """Sparkling fast Starlight Express race theme in D major (146 BPM, 16 bars)."""
     bpm = 146.0
@@ -521,22 +646,10 @@ def make_race_starry():
     R = [0.0] * n
 
     chords = [
-        (50, [62, 66, 69, 74]),  # D
-        (57, [64, 69, 73, 76]),  # A
-        (59, [62, 66, 71, 74]),  # Bm
-        (54, [61, 66, 69, 73]),  # F#m
-        (55, [62, 67, 71, 74]),  # G
-        (50, [62, 66, 69, 74]),  # D
-        (52, [64, 67, 71, 76]),  # Em
-        (57, [64, 69, 73, 76]),  # A
-        (55, [62, 67, 71, 74]),  # G
-        (57, [64, 69, 73, 76]),  # A
-        (59, [62, 66, 71, 74]),  # Bm
-        (57, [64, 69, 73, 76]),  # A
-        (55, [62, 67, 71, 74]),  # G
-        (52, [64, 67, 71, 76]),  # Em
-        (57, [64, 69, 73, 76]),  # A
-        (57, [67, 69, 73, 76]),  # A7
+        (50, [62, 66, 69, 74]), (57, [64, 69, 73, 76]), (59, [62, 66, 71, 74]), (54, [61, 66, 69, 73]),
+        (55, [62, 67, 71, 74]), (50, [62, 66, 69, 74]), (52, [64, 67, 71, 76]), (57, [64, 69, 73, 76]),
+        (55, [62, 67, 71, 74]), (57, [64, 69, 73, 76]), (59, [62, 66, 71, 74]), (57, [64, 69, 73, 76]),
+        (55, [62, 67, 71, 74]), (52, [64, 67, 71, 76]), (57, [64, 69, 73, 76]), (57, [67, 69, 73, 76]),
     ]
 
     melody = [
@@ -586,5 +699,6 @@ if __name__ == "__main__":
     make_sfx_all()
     make_menu_music()
     make_race_sunny()
+    make_race_sunset()
     make_race_starry()
     print("[AUDIO DONE]")
