@@ -1,6 +1,9 @@
-"""High-craft painterly procedural textures for Wolkenrace v5 (Storybook Lean Atlas Pipeline).
-Rich Pixar/Nintendo palette calibration: warm sunlit peach skin, jewel-like expressive eyes,
-spun-gold & berry-orchid hair fibers, stained-glass iridescent wings, and balanced cloud/world atlas.
+"""High-craft painterly procedural textures for Wolkenrace v6 (Delicate Feminine Fairy Edition).
+Features:
+- Soft peachy-rose feminine face texture with diagonal cheekbone blush, pastel eyelid shimmer,
+  delicate arched eyebrows, subtle nose warmth & glossy rose-petal lips with cupid's bow
+- Dedicated high-gloss jewel Eye texture (sapphire-starlight & amethyst-prism irises with catchlights)
+- Spun-gold & berry-lavender silky hair fibers, stained-glass iridescent wings & mobile-lean atlases!
 """
 import math
 import os
@@ -96,142 +99,206 @@ def _paint_star_mask(u: np.ndarray, v: np.ndarray, cx: float, cy: float, r_out: 
     sector = (2.0 * math.pi) / points
     a = np.abs(np.mod(ang + sector * 0.5, sector) - sector * 0.5)
     k = a / (sector * 0.5)
-    r_bound = r_in + (r_out - r_in) * np.power(1.0 - k, 1.35)
+    k = np.clip(a / (sector * 0.5), 0.0, 1.0)
+    r_bound = r_in + (r_out - r_in) * np.power(np.maximum(0.0, 1.0 - k), 1.35)
     return 1.0 - _smoothstep(r_bound * 0.88, r_bound * 1.05, dist)
 
 
 def build_face_texture(variant: str, size: int = 512) -> bpy.types.Image:
-    """Adorable warm Pixar/Nintendo storybook fairy face (512x512 — crisp & mobile VRAM-lean!)."""
+    """Breathtakingly sweet, delicate Disney/Pixar feminine fairy face texture (v8):
+    - Velvety warm porcelain-peach complexion (dimensional, never clipped pure white!)
+    - Joyful, soft, gracefully arched feminine eyebrows
+    - Pastel pearlescent eyeshadow & delicate upper eyelid crease
+    - Swept rosy-peach cheekbone blush & pearlescent shimmer
+    - Cute petite nose warmth + subtle delicate shadow under button tip
+    - Radiant smiling Cupid's-bow glossy rose-petal lips!
+    """
     is_star = (variant == "star")
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     u = xx / (size - 1)
     v = yy / (size - 1)
 
     canvas = np.ones((size, size, 4), dtype=np.float32)
-    # Warm sunlit peach-apricot skin tones that resist cool blue ambient cast!
-    base_skin = np.array([1.00, 0.85, 0.74], dtype=np.float32)
-    shadow_skin = np.array([0.96, 0.71, 0.59], dtype=np.float32)
-    forehead_hi = np.array([1.00, 0.91, 0.82], dtype=np.float32)
+    # Velvety warm porcelain-peach complexion (rich enough to NEVER clip to flat white!)
+    base_skin = np.array([0.99, 0.84, 0.74], dtype=np.float32)
+    shadow_skin = np.array([0.93, 0.72, 0.62], dtype=np.float32)
+    highlight_skin = np.array([1.00, 0.91, 0.83], dtype=np.float32)
 
-    edge_shade = _smoothstep(0.24, 0.52, np.abs(u - 0.5)) * 0.34 + (1.0 - _smoothstep(0.16, 0.38, v)) * 0.30
+    edge_shade = _smoothstep(0.24, 0.52, np.abs(u - 0.5)) * 0.28 + (1.0 - _smoothstep(0.10, 0.24, v)) * 0.18
     canvas[..., :3] = base_skin * (1.0 - edge_shade[..., None]) + shadow_skin * edge_shade[..., None]
-    f_glow = np.exp(-(((u - 0.5) / 0.22) ** 2 + ((v - 0.62) / 0.14) ** 2)) * 0.36
-    _blend_layer(canvas, forehead_hi, f_glow)
 
-    # Subtle cute coral nose-bridge & tip blush + tiny highlight dot
-    nose_blush = np.exp(-(((u - 0.5) / 0.046) ** 2 + ((v - 0.432) / 0.026) ** 2)) * 0.36
-    _blend_layer(canvas, (0.99, 0.64, 0.56), nose_blush)
-    nose_hi = np.exp(-(((u - 0.5) / 0.015) ** 2 + ((v - 0.440) / 0.010) ** 2)) * 0.34
-    _blend_layer(canvas, (1.00, 0.95, 0.90), nose_hi)
+    # Soft dimensional T-zone (forehead glow, delicate nose bridge, petite chin highlight)
+    f_glow = np.exp(-(((u - 0.5) / 0.17) ** 2 + ((v - 0.68) / 0.11) ** 2)) * 0.30
+    chin_glow = np.exp(-(((u - 0.5) / 0.052) ** 2 + ((v - 0.155) / 0.036) ** 2)) * 0.24
+    _blend_layer(canvas, highlight_skin, np.clip(f_glow + chin_glow, 0.0, 1.0))
 
-    # Soft rosy peach-pink cheek blushes + tiny storybook sparkle freckles
+    # Cute dainty fairy button nose: soft peach-rose warmth, delicate under-tip contour & tiny pearl highlight!
+    nose_warm = np.exp(-(((u - 0.5) / 0.036) ** 2 + ((v - 0.354) / 0.022) ** 2)) * 0.36
+    _blend_layer(canvas, (0.98, 0.62, 0.58), nose_warm)
+    nose_under = np.exp(-(((u - 0.5) / 0.024) ** 2 + ((v - 0.336) / 0.009) ** 2)) * 0.28
+    _blend_layer(canvas, (0.86, 0.58, 0.54), nose_under)
+    nose_hi = np.exp(-(((u - 0.5) / 0.012) ** 2 + ((v - 0.364) / 0.010) ** 2)) * 0.44
+    _blend_layer(canvas, (1.00, 0.96, 0.92), nose_hi)
+
+    # Feminine diagonal rosy-peach cheekbone blush (swept softly upward beneath outer eyes!)
     for sx in (-1.0, 1.0):
-        cx = 0.5 + sx * 0.165
-        cy = 0.398
-        blush = np.exp(-(((u - cx) / 0.082) ** 2 + ((v - cy) / 0.045) ** 2)) * 0.54
-        _blend_layer(canvas, (1.00, 0.50, 0.56), blush)
-        for dx, dy, rad in ((-0.016 * sx, 0.010, 0.0085), (0.008 * sx, 0.004, 0.0055), (0.022 * sx, -0.004, 0.0042)):
-            dot = 1.0 - _smoothstep(rad * 0.30, rad, np.hypot(u - (cx + dx), v - (cy + dy)))
-            _blend_layer(canvas, (1.0, 0.95, 0.96), dot * 0.44)
+        du = (u - (0.5 + sx * 0.162)) * sx
+        dv = v - 0.355
+        ang = 0.34
+        bu = du * math.cos(ang) + dv * math.sin(ang)
+        bv = -du * math.sin(ang) + dv * math.cos(ang)
+        blush = np.exp(-((bu / 0.088) ** 2 + (bv / 0.044) ** 2)) * 0.52
+        _blend_layer(canvas, (0.99, 0.50, 0.60) if is_star else (0.99, 0.46, 0.66), blush)
+        # Delicate pearlescent cheekbone shimmer highlight
+        chk_hi = np.exp(-(((du - 0.012) / 0.034) ** 2 + ((dv - 0.024) / 0.015) ** 2)) * 0.24
+        _blend_layer(canvas, (1.00, 0.95, 0.97), chk_hi)
 
-    # Big expressive Disney/Nintendo jewel eyes!
-    iris_dark = np.array([0.05, 0.18, 0.64], dtype=np.float32) if is_star else np.array([0.42, 0.10, 0.72], dtype=np.float32)
-    iris_mid = np.array([0.14, 0.56, 1.00], dtype=np.float32) if is_star else np.array([0.92, 0.24, 0.80], dtype=np.float32)
-    iris_glow = np.array([0.62, 0.96, 1.00], dtype=np.float32) if is_star else np.array([0.38, 0.95, 1.00], dtype=np.float32)
-    lash_col = (0.18, 0.12, 0.28) if is_star else (0.32, 0.10, 0.28)
-    brow_col = (0.66, 0.40, 0.10) if is_star else (0.72, 0.18, 0.46)
+    # Soft shimmer eyeshadow, delicate upper eyelid crease & SWEET joyfully arched feminine eyebrows!
+    shadow_col = (0.68, 0.80, 0.99) if is_star else (0.99, 0.68, 0.88)
+    crease_col = (0.76, 0.56, 0.56)
+    brow_col = (0.64, 0.42, 0.14) if is_star else (0.68, 0.18, 0.48)
 
     for sx in (-1.0, 1.0):
-        ex = 0.5 + sx * 0.118
-        ey = 0.486
+        ex = 0.5 + sx * 0.123
+        ey = 0.462
         du = (u - ex) * sx
         dv = v - ey
-        tilt = 0.055
-        lu = du * math.cos(tilt) + dv * math.sin(tilt)
-        lv = -du * math.sin(tilt) + dv * math.cos(tilt)
 
-        rx_eye = 0.075
-        ry_eye = 0.074
-        r_eye = np.sqrt((lu / rx_eye) ** 2 + ((lv - 0.002) / (ry_eye * np.where(lv >= 0, 1.06, 0.88))) ** 2)
-        eye_mask = 1.0 - _smoothstep(0.92, 1.01, r_eye)
+        # Very gentle warm peach-rose eyelid contour behind the 3D eye lens
+        sock = np.exp(-((du / 0.086) ** 2 + (dv / 0.072) ** 2)) * 0.16
+        _blend_layer(canvas, (0.86, 0.64, 0.62), sock)
 
-        # Delicate pastel shimmer eyeshadow above upper lid
-        lid_shade = np.exp(-(((lu) / 0.088) ** 2 + ((lv - 0.028) / 0.058) ** 2)) * 0.28
-        _blend_layer(canvas, (0.68, 0.80, 1.00) if is_star else (1.00, 0.68, 0.88), lid_shade * (1.0 - eye_mask))
+        # Delicate pastel shimmer eyeshadow sweeping softly over upper eyelid!
+        esh = np.exp(-(((du - 0.008) / 0.082) ** 2 + ((dv - 0.070) / 0.038) ** 2)) * 0.36
+        _blend_layer(canvas, shadow_col, esh)
 
-        # Luminous sclera with gentle upper-eyelid shadow
-        sclera_col = np.ones((size, size, 3), dtype=np.float32)
-        top_sh = _smoothstep(0.018, 0.068, lv) * 0.16
-        sclera_col[..., 0] -= top_sh * 0.72
-        sclera_col[..., 1] -= top_sh * 0.52
-        sclera_col[..., 2] -= top_sh * 0.14
-        _blend_layer(canvas, sclera_col, eye_mask)
+        # Delicate thin upper eyelid crease line hugging gently above the 3D eye rim!
+        c_t = np.clip(du / 0.080, -1.0, 1.0)
+        crease_y = 0.084 + 0.020 * np.cos(c_t * math.pi * 0.5)
+        crease_m = (1.0 - _smoothstep(0.0020, 0.0050, np.abs(dv - crease_y))) * (1.0 - _smoothstep(0.056, 0.082, np.abs(du)))
+        _blend_layer(canvas, crease_col, crease_m * 0.42)
 
-        # Rich radial-fiber jewel iris
-        ix_off = -0.005
-        iy_off = -0.003
-        ir_dist = np.sqrt(((lu - ix_off) / 0.054) ** 2 + ((lv - iy_off) / 0.060) ** 2)
-        iris_mask = (1.0 - _smoothstep(0.92, 1.02, ir_dist)) * eye_mask
-        ir_ang = np.arctan2(lv - iy_off, lu - ix_off)
-        fibers = (0.5 + 0.5 * np.sin(ir_ang * 24.0)) * 0.11
+        # Soft rosy-brown micro-shading along outer lower lash rim (bright open doe-eye look!)
+        lo_t = np.clip(du / 0.075, -1.0, 1.0)
+        lo_y = -0.064 - 0.011 * np.cos(lo_t * math.pi * 0.5)
+        lo_sh = (1.0 - _smoothstep(0.0025, 0.009, np.abs(dv - lo_y))) * _smoothstep(-0.02, 0.03, du) * (1.0 - _smoothstep(0.055, 0.078, du))
+        _blend_layer(canvas, (0.78, 0.54, 0.58), lo_sh * 0.28)
 
-        grad_t = np.clip((iy_off - lv) / 0.10 + 0.52, 0.0, 1.0)
-        iris_rgb = iris_dark[None, None, :] * (1.0 - grad_t[..., None]) + iris_mid[None, None, :] * grad_t[..., None]
-        iris_rgb = np.clip(iris_rgb + fibers[..., None] * (1.0 - _smoothstep(0.3, 0.88, ir_dist))[..., None], 0.0, 1.0)
-        cresc = np.exp(-(((lu - ix_off) / 0.036) ** 2 + ((lv - (iy_off - 0.028)) / 0.022) ** 2))
-        iris_rgb = iris_rgb * (1.0 - cresc[..., None] * 0.85) + iris_glow[None, None, :] * (cresc[..., None] * 0.85)
-        limbal = _smoothstep(0.75, 0.97, ir_dist) * 0.62
-        iris_rgb = iris_rgb * (1.0 - limbal[..., None]) + (iris_dark * 0.42)[None, None, :] * limbal[..., None]
-        _blend_layer(canvas, iris_rgb, iris_mask)
+        # SWEET, JOYFUL, FEMININE HIGH-ARCHED EYEBROWS!
+        bt = np.clip(du / 0.074, -1.0, 1.0)
+        brow_y = ey + 0.154 + 0.020 * np.cos(np.clip((bt - 0.12) * 1.15, -1.0, 1.0) * math.pi * 0.5) - 0.010 * _smoothstep(0.25, 1.0, bt)
+        brow_w = 0.0060 * (1.0 - 0.56 * _smoothstep(0.15, 0.98, bt)) * (0.82 + 0.18 * _smoothstep(-1.0, -0.55, bt))
+        brow_span = (1.0 - _smoothstep(0.056, 0.074, np.abs(du - 0.002)))
+        brow_mask = (1.0 - _smoothstep(brow_w * 0.55, brow_w * 1.15, np.abs(v - brow_y))) * brow_span
+        _blend_layer(canvas, brow_col, brow_mask * 0.82)
 
-        # Deep glossy pupil
-        pup_dist = np.sqrt(((lu - ix_off) / 0.024) ** 2 + ((lv - iy_off) / 0.028) ** 2)
-        pup_mask = (1.0 - _smoothstep(0.86, 1.02, pup_dist)) * eye_mask
-        _blend_layer(canvas, (0.09, 0.06, 0.18), pup_mask)
-
-        # Magical 4-point twinkling star sparkle inside lower iris
-        st_glint = _paint_star_mask(lu, lv, ix_off + 0.011, iy_off - 0.025, 0.017, 0.006, 4, rot=0.0 if is_star else 0.35) * eye_mask
-        _blend_layer(canvas, (1.0, 0.97, 0.65) if is_star else (1.0, 0.97, 1.0), st_glint * 0.96)
-
-        # Double crisp glossy catchlights
-        hl1 = 1.0 - _smoothstep(0.76, 1.02, np.hypot((du - (-0.021 * sx)) / 0.020, (dv - 0.024) / 0.017))
-        hl2 = 1.0 - _smoothstep(0.70, 1.02, np.hypot((du - (0.020 * sx)) / 0.009, (dv - (-0.018)) / 0.009))
-        _blend_layer(canvas, (1.0, 1.0, 1.0), np.clip((hl1 * 0.99 + hl2 * 0.88) * eye_mask, 0.0, 1.0))
-
-        # Graceful curved upper lash line + dainty flared outer lashes
-        arc_u = np.clip(lu / (rx_eye * 1.12), -1.0, 1.0)
-        arc_v = ry_eye * 1.03 * np.sqrt(np.maximum(0.0, 1.0 - arc_u * arc_u)) + 0.002
-        thick_u = 0.0125 * (0.62 + 0.58 * _smoothstep(-0.55, 0.85, arc_u))
-        lash_arc = (1.0 - _smoothstep(thick_u * 0.65, thick_u * 1.15, np.abs(lv - arc_v))) * (1.0 - _smoothstep(0.88, 1.05, np.abs(lu) / (rx_eye * 1.14))) * _smoothstep(-0.01, 0.01, lv)
-        w1 = np.exp(-(((lu - rx_eye * 1.08) / 0.020) ** 2 + ((lv - (0.024 + (lu - rx_eye * 0.94) * 0.68)) / 0.0072) ** 2))
-        w2 = np.exp(-(((lu - rx_eye * 1.01) / 0.016) ** 2 + ((lv - (0.044 + (lu - rx_eye * 0.88) * 0.55)) / 0.0064) ** 2))
-        low_v = -ry_eye * 0.86 * np.sqrt(np.maximum(0.0, 1.0 - np.clip(lu / (rx_eye * 0.95), -1.0, 1.0) ** 2)) + 0.002
-        low_lash = (1.0 - _smoothstep(0.0025, 0.0060, np.abs(lv - low_v))) * (1.0 - _smoothstep(0.60, 0.92, np.abs(lu) / rx_eye)) * 0.34
-        _blend_layer(canvas, lash_col, np.clip(lash_arc + w1 * 0.90 + w2 * 0.76 + low_lash, 0.0, 1.0))
-
-        # Soft arched expressive eyebrows
-        bu = (u - ex) * sx
-        brow_arch = ey + 0.106 + 0.015 * np.cos(np.clip(bu / 0.072, -1.0, 1.0) * math.pi * 0.5) - 0.003 * np.clip(bu / 0.072, -1.0, 1.0)
-        brow_w = 0.0095 * (1.0 - 0.45 * np.abs(np.clip(bu / 0.072, -1.0, 1.0)))
-        brow_mask = (1.0 - _smoothstep(brow_w * 0.65, brow_w * 1.15, np.abs(v - brow_arch))) * (1.0 - _smoothstep(0.056, 0.072, np.abs(bu)))
-        _blend_layer(canvas, brow_col, brow_mask * 0.86)
-
-    # Sweet warm beaming fairy smile with cupid's bow & glossy lower lip!
+    # Radiant, sweet, smiling glossy feminine rose-petal lips with Cupid's bow!
     mu = u - 0.5
-    smile_y = 0.342 + 0.028 * ((mu / 0.068) ** 2)
-    mouth_span = 1.0 - _smoothstep(0.052, 0.068, np.abs(mu))
-    cupid = 0.004 * np.cos(np.clip(mu / 0.022, -1.0, 1.0) * math.pi) * (1.0 - _smoothstep(0.018, 0.032, np.abs(mu)))
-    upper_lip = (1.0 - _smoothstep(0.0045, 0.0095, np.abs(v - (smile_y + 0.006 + cupid)))) * mouth_span
-    smile_inner = (1.0 - _smoothstep(0.002, 0.015, np.abs(v - (smile_y - 0.002)))) * (1.0 - _smoothstep(0.042, 0.058, np.abs(mu)))
-    lower_lip = np.exp(-(((mu) / 0.042) ** 2 + ((v - (smile_y - 0.014)) / 0.011) ** 2)) * 0.76
-    lip_hi = np.exp(-(((mu) / 0.022) ** 2 + ((v - (smile_y - 0.013)) / 0.0045) ** 2)) * 0.58
+    lip_w = 0.072
+    mt = np.clip(mu / lip_w, -1.0, 1.0)
+    smile_curve = 0.262 + 0.028 * (mt ** 2)
+    lip_span = 1.0 - _smoothstep(0.054, lip_w, np.abs(mu))
 
-    _blend_layer(canvas, (0.98, 0.45, 0.54), lower_lip)
-    _blend_layer(canvas, (0.86, 0.26, 0.40), smile_inner * 0.92)
-    _blend_layer(canvas, (0.98, 0.38, 0.52), upper_lip * 0.94)
-    _blend_layer(canvas, (1.00, 0.90, 0.93), lip_hi)
+    cupid_arch = 0.0130 * np.exp(-(((np.abs(mu) - 0.019) / 0.022) ** 2)) - 0.0038 * np.exp(-((mu / 0.011) ** 2))
+    up_top = smile_curve + 0.005 + cupid_arch * lip_span
+    up_mask = _smoothstep(smile_curve - 0.003, smile_curve + 0.001, v) * (1.0 - _smoothstep(up_top - 0.002, up_top + 0.004, v)) * lip_span
+
+    lo_bot = smile_curve - 0.026 * np.exp(-((mu / 0.043) ** 2)) - 0.003
+    lo_mask = _smoothstep(lo_bot - 0.003, lo_bot + 0.004, v) * (1.0 - _smoothstep(smile_curve - 0.001, smile_curve + 0.003, v)) * (1.0 - _smoothstep(0.048, 0.066, np.abs(mu)))
+
+    part_line = (1.0 - _smoothstep(0.0016, 0.0042, np.abs(v - smile_curve))) * (1.0 - _smoothstep(0.056, 0.074, np.abs(mu)))
+    dimple = np.exp(-(((np.abs(mu) - 0.072) / 0.012) ** 2 + ((v - (0.262 + 0.030)) / 0.010) ** 2)) * 0.26
+
+    lip_gloss = np.exp(-(((mu) / 0.022) ** 2 + ((v - (smile_curve - 0.012)) / 0.0065) ** 2)) * 0.72
+    bow_hi = np.exp(-(((np.abs(mu) - 0.018) / 0.013) ** 2 + ((v - (smile_curve + 0.016)) / 0.005) ** 2)) * 0.34
+
+    lip_upper_col = (0.94, 0.36, 0.50) if is_star else (0.96, 0.32, 0.56)
+    lip_lower_col = (1.00, 0.48, 0.60) if is_star else (1.00, 0.44, 0.64)
+    lip_part_col = (0.76, 0.22, 0.36)
+
+    _blend_layer(canvas, (0.92, 0.58, 0.60), dimple)
+    _blend_layer(canvas, lip_lower_col, lo_mask * 0.90)
+    _blend_layer(canvas, lip_upper_col, up_mask * 0.92)
+    _blend_layer(canvas, lip_part_col, part_line * 0.80)
+    _blend_layer(canvas, (1.00, 0.92, 0.96), lip_gloss)
+    _blend_layer(canvas, (1.00, 0.95, 0.93), bow_hi)
 
     return _to_blender_image(f"FaceTex_{variant}", canvas)
+
+
+def build_eye_texture(variant: str, size: int = 256) -> bpy.types.Image:
+    """Dedicated radiant Disney/Pixar glossy fairy doe-eye texture (v8):
+    Large soulful jewel iris nestled softly RIGHT under the upper lash line (ZERO startled upper sclera!),
+    with gentle upper lash shadow, luminous aqua crescent, twinkling starlight & bright catchlights!
+    """
+    is_star = (variant == "star")
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    u = xx / (size - 1)
+    v = yy / (size - 1)
+    du = (u - 0.5) * 2.0
+    dv = (v - 0.5) * 2.0
+
+    canvas = np.ones((size, size, 4), dtype=np.float32)
+
+    # Luminous clean pearl-white sclera with delicate lavender-rose upper lash shadow!
+    sclera = np.ones((size, size, 3), dtype=np.float32)
+    top_sh = _smoothstep(0.16, 0.82, dv) * 0.22
+    sclera[..., 0] -= top_sh * 0.50
+    sclera[..., 1] -= top_sh * 0.44
+    sclera[..., 2] -= top_sh * 0.14
+    canvas[..., :3] = sclera
+
+    # Big warm Disney fairy-girl jewel iris positioned slightly higher (dv - 0.14) so top nestles
+    # gently right underneath the lush upper lashes — warm, sweet, dreamy gaze (NEVER startled O_O)!
+    icy = 0.13
+    ir_dist = np.sqrt((du / 0.72) ** 2 + ((dv - icy) / 0.84) ** 2)
+    iris_mask = 1.0 - _smoothstep(0.92, 1.02, ir_dist)
+    ir_ang = np.arctan2(dv - icy, du)
+
+    if is_star:
+        iris_top = np.array([0.05, 0.18, 0.68], dtype=np.float32)   # Deep celestial sapphire
+        iris_mid = np.array([0.15, 0.56, 1.00], dtype=np.float32)   # Radiant sky blue
+        iris_bot = np.array([0.62, 0.97, 1.00], dtype=np.float32)   # Luminous aqua crescent
+        star_col = (1.00, 0.97, 0.70)
+    else:
+        iris_top = np.array([0.40, 0.08, 0.72], dtype=np.float32)   # Royal amethyst
+        iris_mid = np.array([0.94, 0.24, 0.80], dtype=np.float32)   # Radiant fairy rose-violet
+        iris_bot = np.array([0.46, 0.96, 1.00], dtype=np.float32)   # Iridescent prism aqua
+        star_col = (1.00, 0.98, 0.92)
+
+    grad_t = np.clip((0.70 - dv) / 1.25, 0.0, 1.0)
+    iris_rgb = iris_top[None, None, :] * (1.0 - grad_t[..., None]) + iris_mid[None, None, :] * grad_t[..., None]
+    fibers = (0.5 + 0.5 * np.sin(ir_ang * 26.0)) * 0.14 * (1.0 - _smoothstep(0.28, 0.90, ir_dist))
+    iris_rgb = np.clip(iris_rgb + fibers[..., None], 0.0, 1.0)
+
+    # Radiant luminous lower crescent glow inside bottom of iris
+    cresc = np.exp(-(((du) / 0.48) ** 2 + ((dv - (icy - 0.42)) / 0.30) ** 2))
+    iris_rgb = iris_rgb * (1.0 - cresc[..., None] * 0.88) + iris_bot[None, None, :] * (cresc[..., None] * 0.88)
+
+    # Soft upper-lid lash cast shadow across the very top of the iris (huge warmth & depth cue!)
+    lid_cast = _smoothstep(0.46, 0.95, dv) * 0.42
+    iris_rgb = iris_rgb * (1.0 - lid_cast[..., None]) + (iris_top * 0.32)[None, None, :] * lid_cast[..., None]
+
+    # Soft dark limbal ring framing the jewel iris
+    limbal = _smoothstep(0.78, 0.98, ir_dist) * 0.62
+    iris_rgb = iris_rgb * (1.0 - limbal[..., None]) + (iris_top * 0.35)[None, None, :] * limbal[..., None]
+    _blend_layer(canvas, iris_rgb, iris_mask)
+
+    # Deep velvety pupil
+    pup_dist = np.sqrt((du / 0.33) ** 2 + ((dv - icy) / 0.39) ** 2)
+    pup_mask = 1.0 - _smoothstep(0.86, 1.02, pup_dist)
+    _blend_layer(canvas, (0.07, 0.05, 0.16), pup_mask)
+
+    # Magical twinkling 4-point star glint inside the lower iris
+    st_glint = _paint_star_mask(du, dv, 0.18, icy - 0.38, 0.22, 0.07, 4, rot=0.15 if is_star else 0.4) * iris_mask
+    _blend_layer(canvas, star_col, st_glint * 0.96)
+
+    # Crisp primary & secondary glossy Disney catchlights (bright & sparkling!)
+    hl1 = 1.0 - _smoothstep(0.70, 1.02, np.hypot((du + 0.28) / 0.27, (dv - (icy + 0.28)) / 0.24))
+    hl2 = 1.0 - _smoothstep(0.68, 1.02, np.hypot((du - 0.24) / 0.12, (dv - (icy - 0.26)) / 0.12))
+    _blend_layer(canvas, (1.0, 1.0, 1.0), np.clip(hl1 * 0.99 + hl2 * 0.88, 0.0, 1.0))
+
+    return _to_blender_image(f"EyeTex_{variant}", canvas)
 
 
 def build_wing_texture(variant: str, size: int = 512) -> bpy.types.Image:
@@ -258,7 +325,6 @@ def build_wing_texture(variant: str, size: int = 512) -> bpy.types.Image:
         rgb = rgb * (1.0 - t_core[..., None] * 0.68) + c_core[None, None, :] * (t_core[..., None] * 0.68)
         canvas[..., :3] = rgb
 
-        # Delicate filigree stained-glass shimmer waves
         swirl_lines = np.abs(np.sin((u * 4.0 + np.sin(v * 5.2) * 0.28) * math.pi))
         _blend_layer(canvas, (1.0, 0.93, 0.68), (1.0 - _smoothstep(0.0, 0.045, swirl_lines)) * 0.32)
 
@@ -307,7 +373,7 @@ def build_wing_texture(variant: str, size: int = 512) -> bpy.types.Image:
 
 
 def build_outfit_atlas(variant: str, size: int = 256) -> bpy.types.Image:
-    """Lean 8-column silk gradient outfit atlas (1 draw call for entire dress, petals, sleeves, bow, slippers & skin!)."""
+    """Lean 8-column silk gradient outfit atlas matching warm porcelain-peach skin seamlessly!"""
     is_star = (variant == "star")
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     u = xx / (size - 1)
@@ -316,7 +382,7 @@ def build_outfit_atlas(variant: str, size: int = 256) -> bpy.types.Image:
 
     if is_star:
         cols = [
-            ((0.95, 0.72, 0.60), (1.00, 0.85, 0.74), (1.00, 0.89, 0.78), False),  # 0: Warm Sunlit Skin
+            ((0.94, 0.75, 0.65), (0.99, 0.84, 0.74), (0.98, 0.82, 0.72), False),  # 0: Velvety Porcelain-Peach Skin
             ((0.08, 0.16, 0.58), (0.12, 0.26, 0.74), (0.18, 0.36, 0.86), False),  # 1: Royal Bodice
             ((0.48, 0.80, 1.00), (0.18, 0.42, 0.92), (0.11, 0.22, 0.68), True),   # 2: Deep Star Petal
             ((0.76, 0.94, 1.00), (0.36, 0.70, 1.00), (0.18, 0.40, 0.88), True),   # 3: Ice Star Petal
@@ -327,7 +393,7 @@ def build_outfit_atlas(variant: str, size: int = 256) -> bpy.types.Image:
         ]
     else:
         cols = [
-            ((0.95, 0.72, 0.60), (1.00, 0.85, 0.74), (1.00, 0.89, 0.78), False),  # 0: Warm Sunlit Skin
+            ((0.94, 0.75, 0.65), (0.99, 0.84, 0.74), (0.98, 0.82, 0.72), False),  # 0: Velvety Porcelain-Peach Skin
             ((0.96, 0.88, 0.95), (1.00, 0.95, 0.98), (1.00, 0.98, 1.00), False),  # 1: Pearl Bodice
             ((0.96, 0.20, 0.46), (1.00, 0.36, 0.60), (1.00, 0.68, 0.82), True),   # 2: Rose Petal
             ((0.98, 0.46, 0.12), (1.00, 0.62, 0.26), (1.00, 0.84, 0.54), True),   # 3: Orange Petal
@@ -352,7 +418,6 @@ def build_outfit_atlas(variant: str, size: int = 256) -> bpy.types.Image:
         rgb = np.where(sub_v[..., None] < 0.5, c_b * (1.0 - low_t) + c_m * low_t, c_m * (1.0 - hi_t) + c_t * hi_t)
         if ci > 0:
             sheen = (0.5 + 0.5 * np.sin(sub_u * 26.0)) * 0.045
-            # Delicate golden hem shimmer near v=0 on dress petals!
             hem_glow = (1.0 - _smoothstep(0.02, 0.11, sub_v)) * (0.28 if spk else 0.0)
             rgb = np.clip(rgb + sheen[..., None] + hem_glow[..., None] * np.array([0.4, 0.32, 0.05]), 0.0, 1.0)
         canvas[:, x0:x1, :3] = rgb
@@ -370,29 +435,26 @@ def build_outfit_atlas(variant: str, size: int = 256) -> bpy.types.Image:
 
 
 def build_hair_texture(variant: str, size: int = 256) -> bpy.types.Image:
-    """Rich spun-gold (Sterrenvleugels) & berry-rose-to-orchid (Regenboogvleugels) silky hair."""
+    """Rich spun-gold (Sterrenvleugels) & rose-berry-to-lavender (Regenboogvleugels) silky hair."""
     is_star = (variant == "star")
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     u = xx / (size - 1)
-    v = yy / (size - 1)  # 0 = tip, 1 = crown root
+    v = yy / (size - 1)
     canvas = np.ones((size, size, 4), dtype=np.float32)
 
     if is_star:
-        # Warm honey-gold blonde (never greenish under cool sky!)
         c_root = np.array([0.84, 0.54, 0.14], dtype=np.float32)
-        c_mid = np.array([0.99, 0.78, 0.28], dtype=np.float32)
-        c_tip = np.array([1.00, 0.91, 0.58], dtype=np.float32)
+        c_mid = np.array([0.99, 0.79, 0.30], dtype=np.float32)
+        c_tip = np.array([1.00, 0.93, 0.62], dtype=np.float32)
     else:
-        # Vivid raspberry-magenta to dreamy pastel lavender-pink ombré!
         c_root = np.array([0.74, 0.14, 0.52], dtype=np.float32)
-        c_mid = np.array([0.98, 0.34, 0.68], dtype=np.float32)
-        c_tip = np.array([0.95, 0.66, 0.96], dtype=np.float32)
+        c_mid = np.array([0.98, 0.36, 0.70], dtype=np.float32)
+        c_tip = np.array([0.96, 0.68, 0.96], dtype=np.float32)
 
     low_t = np.clip(v * 2.0, 0.0, 1.0)[..., None]
     hi_t = np.clip((v - 0.5) * 2.0, 0.0, 1.0)[..., None]
     rgb = np.where(v[..., None] < 0.5, c_tip * (1.0 - low_t) + c_mid * low_t, c_mid * (1.0 - hi_t) + c_root * hi_t)
 
-    # Fine glossy hair fiber strands + anisotropic angel-ring crown highlight
     strands = (0.5 + 0.5 * np.sin(u * 96.0 + np.sin(v * 9.0) * 1.3)) * 0.065
     halo = np.exp(-(((v - 0.68) / 0.085) ** 2)) * 0.16
     canvas[..., :3] = np.clip(rgb + strands[..., None] + halo[..., None], 0.0, 1.0)
@@ -400,30 +462,20 @@ def build_hair_texture(variant: str, size: int = 256) -> bpy.types.Image:
 
 
 def build_world_palette_texture(size: int = 128) -> bpy.types.Image:
-    """Balanced 8-column storybook world atlas (non-clipping fluffy clouds + rich jewel rainbow hues!).
-    Column layout:
-      col 0: Fluffy cumulus cloud (soft periwinkle-sky belly -> warm sunlit cream top, max 0.94 to prevent whiteout!)
-      col 1: Turbo boost cloud (warm apricot-rose belly -> radiant honey-gold top!)
-      col 2: Rainbow Ruby-Rose
-      col 3: Rainbow Tangerine
-      col 4: Rainbow Sun-Gold
-      col 5: Rainbow Emerald-Mint
-      col 6: Rainbow Cerulean-Sky
-      col 7: Rainbow Amethyst-Violet
-    """
+    """Balanced 8-column storybook world atlas (128x128 -> 16x smaller VRAM on mobile!)."""
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     v = yy / (size - 1)
     canvas = np.ones((size, size, 4), dtype=np.float32)
 
     cols = [
-        ((0.60, 0.76, 0.96), (0.86, 0.91, 0.96), (0.95, 0.95, 0.93)),  # 0: Cumulus Cloud (balanced, never clips!)
-        ((0.96, 0.54, 0.42), (0.98, 0.78, 0.36), (0.99, 0.92, 0.58)),  # 1: Turbo Golden Cloud
-        ((0.88, 0.14, 0.36), (0.98, 0.26, 0.48), (1.00, 0.48, 0.66)),  # 2: Ruby-Rose
-        ((0.92, 0.40, 0.08), (1.00, 0.56, 0.18), (1.00, 0.76, 0.42)),  # 3: Tangerine
-        ((0.92, 0.70, 0.06), (0.99, 0.84, 0.18), (1.00, 0.94, 0.50)),  # 4: Sun-Gold
-        ((0.10, 0.70, 0.40), (0.20, 0.86, 0.54), (0.54, 0.96, 0.74)),  # 5: Emerald-Mint
-        ((0.08, 0.54, 0.92), (0.20, 0.74, 0.99), (0.60, 0.90, 1.00)),  # 6: Cerulean-Sky
-        ((0.46, 0.20, 0.88), (0.64, 0.36, 0.98), (0.84, 0.64, 1.00)),  # 7: Amethyst-Violet
+        ((0.60, 0.76, 0.96), (0.86, 0.91, 0.96), (0.95, 0.95, 0.93)),
+        ((0.96, 0.54, 0.42), (0.98, 0.78, 0.36), (0.99, 0.92, 0.58)),
+        ((0.88, 0.14, 0.36), (0.98, 0.26, 0.48), (1.00, 0.48, 0.66)),
+        ((0.92, 0.40, 0.08), (1.00, 0.56, 0.18), (1.00, 0.76, 0.42)),
+        ((0.92, 0.70, 0.06), (0.99, 0.84, 0.18), (1.00, 0.94, 0.50)),
+        ((0.10, 0.70, 0.40), (0.20, 0.86, 0.54), (0.54, 0.96, 0.74)),
+        ((0.08, 0.54, 0.92), (0.20, 0.74, 0.99), (0.60, 0.90, 1.00)),
+        ((0.46, 0.20, 0.88), (0.64, 0.36, 0.98), (0.84, 0.64, 1.00)),
     ]
 
     col_w = size // 8

@@ -455,9 +455,21 @@ def setup_studio_render(
     world = bpy.data.worlds.new("StudioWorld")
     scene.world = world
     world.use_nodes = True
-    bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
-    bg.inputs[0].default_value = hex_to_linear(bg_hex)
-    bg.inputs[1].default_value = 0.92
+    wnt = world.node_tree
+    w_out = next(n for n in wnt.nodes if n.type == "OUTPUT_WORLD")
+    bg_cam = next(n for n in wnt.nodes if n.type == "BACKGROUND")
+    bg_cam.inputs[0].default_value = hex_to_linear(bg_hex)
+    bg_cam.inputs[1].default_value = 0.92
+    # Use clean neutral warm daylight ambient for lighting while preserving colored camera backdrop!
+    bg_light = wnt.nodes.new("ShaderNodeBackground")
+    bg_light.inputs[0].default_value = hex_to_linear("#FFF6EC")
+    bg_light.inputs[1].default_value = 0.65
+    lp = wnt.nodes.new("ShaderNodeLightPath")
+    mix = wnt.nodes.new("ShaderNodeMixShader")
+    wnt.links.new(lp.outputs["Is Camera Ray"], mix.inputs["Fac"])
+    wnt.links.new(bg_light.outputs["Background"], mix.inputs[1])
+    wnt.links.new(bg_cam.outputs["Background"], mix.inputs[2])
+    wnt.links.new(mix.outputs["Shader"], w_out.inputs["Surface"])
 
     if not isinstance(target_objs, (list, tuple)):
         target_objs = [target_objs]
