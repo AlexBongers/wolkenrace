@@ -6,4 +6,10 @@ blender/__pycache__/
 tools/__pycache__/
 dist/*.apk
 dist/*.idsig
+cloudflare/node_modules/
+cloudflare/.wrangler/
+cloudflare/public/apk/part-*.bin
+cloudflare/public/icon.png
+cloudflare/public/img/
+cloudflare/worker-configuration.d.ts
 .DS_Store

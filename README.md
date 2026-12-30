@@ -47,9 +47,13 @@ Twee feeën racen hoog boven een wolkenzee van wolk naar wolk, scheren door snel
 
 ## Android APK installeren op Samsung tablets
 
-Download `Wolkenrace.apk` van de [Releases-pagina](../../releases) (bevat zowel `arm64-v8a` als `armeabi-v7a`, Android 7.0+ / API 24–35):
-1. Zet `Wolkenrace.apk` op de Samsung tablet (via directe download uit Releases, Quick Share of USB in `Downloads`).
-2. Open **Mijn bestanden** -> **Downloads** en tik op `Wolkenrace.apk`.
+Download `Wolkenrace.apk` rechtstreeks vanaf Cloudflare:
+- **Downloadpagina**: <https://wolkenrace.exl999.workers.dev>
+- **Directe APK-link**: <https://wolkenrace.exl999.workers.dev/Wolkenrace.apk>
+
+(Ook beschikbaar via de [GitHub Releases-pagina](../../releases); bevat zowel `arm64-v8a` als `armeabi-v7a`, Android 7.0+ / API 24–36):
+1. Open <https://wolkenrace.exl999.workers.dev> op de Samsung Galaxy Tab A9+ en tik op **Download Wolkenrace.apk**.
+2. Open **Mijn bestanden** -> **Downloads** en tik op `Wolkenrace-v1.2.0.apk`.
 3. Sta eenmalig *Installeren van onbekende apps* toe en tik op **Installeren**.
 
 ## Zelf bouwen & testen

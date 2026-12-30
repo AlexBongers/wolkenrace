@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wolkenrace v1.2.0 — Android APK Download</title>
+  <meta name="description" content="Download Wolkenrace v1.2.0 (Android APK) voor Samsung Galaxy Tab A9+ — 3D elfen-wolkenrace met alle muziek, geluidseffecten, 3 banen en vernieuwde feeën." />
+  <link rel="icon" type="image/png" href="/icon.png" />
+  <style>
+    :root {
+      --sky-top: #4ba9ff;
+      --sky-mid: #96d8ff;
+      --sky-bot: #eef8ff;
+      --ink: #1a2d52;
+      --muted: #4b6188;
+      --card: rgba(255, 255, 255, 0.92);
+      --border: rgba(75, 148, 232, 0.25);
+      --green: #1fc46b;
+      --green-dark: #159e54;
+      --gold: #ffbf26;
+      --pink: #f44ca8;
+      --blue: #2d74ff;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Nunito", sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 36%, var(--sky-bot) 100%);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 18px 56px;
+    }
+
+    .hero {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 28px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(26, 65, 128, 0.16);
+      display: grid;
+      grid-template-columns: 148px 1fr;
+      gap: 24px;
+      align-items: center;
+      backdrop-filter: blur(10px);
+    }
+
+    .app-icon {
+      width: 148px;
+      height: 148px;
+      border-radius: 32px;
+      box-shadow: 0 12px 28px rgba(34, 93, 184, 0.28);
+      border: 4px solid #fff;
+      object-fit: cover;
+      background: #67c4ff;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      background: #e8f3ff;
+      color: #1f55b8;
+    }
+
+    .badge.gold { background: #fff4d2; color: #9c6200; }
+    .badge.pink { background: #ffe8f5; color: #b61c74; }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(28px, 4.5vw, 40px);
+      letter-spacing: -0.02em;
+      color: #14336b;
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      font-size: 16px;
+      color: var(--muted);
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 15px 28px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #2ad87b 0%, var(--green) 60%, var(--green-dark) 100%);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 10px 24px rgba(21, 158, 84, 0.34);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .btn-download:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(21, 158, 84, 0.42);
+    }
+
+    .meta-inline {
+      font-size: 13.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 16px;
+      margin-top: 22px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 22px;
+      padding: 20px 22px;
+      box-shadow: 0 10px 26px rgba(26, 65, 128, 0.09);
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      color: #163774;
+    }
+
+    .card ul, .card ol {
+      margin: 0;
+      padding-left: 20px;
+      color: #2f4369;
+    }
+
+    .card li { margin-bottom: 6px; }
+
+    .gallery-section {
+      margin-top: 24px;
+    }
+
+    .gallery-section h2 {
+      margin: 0 0 12px 4px;
+      font-size: 20px;
+      color: #14336b;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .shot {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 10px 24px rgba(26, 65, 128, 0.11);
+    }
+
+    .shot img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+    }
+
+    .shot figcaption {
+      padding: 9px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #27416f;
+    }
+
+    .checksum {
+      margin-top: 22px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px dashed rgba(45, 116, 255, 0.35);
+      border-radius: 16px;
+      padding: 14px 18px;
+      font-size: 13px;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    .checksum code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #1b3668;
+      font-weight: 600;
+    }
+
+    @media (max-width: 640px) {
+      .hero {
+        grid-template-columns: 1fr;
+        text-align: center;
+        padding: 22px 18px;
+      }
+      .app-icon { margin: 0 auto; width: 120px; height: 120px; }
+      .badge-row, .cta-row { justify-content: center; }
+      .btn-download { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <img class="app-icon" src="/icon.png" alt="Wolkenrace app-icoon" />
+      <div>
+        <div class="badge-row">
+          <span class="badge gold" id="ver-badge">★ Versie 1.2.0</span>
+          <span class="badge">Samsung Galaxy Tab A9+ (60 FPS)</span>
+          <span class="badge pink">100% offline • Muziek &amp; SFX</span>
+        </div>
+        <h1>Wolkenrace</h1>
+        <p class="subtitle">
+          3D elfen-wolkenrace — <strong>Sterrenvleugels</strong> vs. <strong>Regenboogvleugels</strong> met 3 magische banen,
+          4 eigen muziektracks, 17 geluidseffecten en vernieuwde, verfijnde feeën.
+        </p>
+        <div class="cta-row">
+          <a class="btn-download" href="/Wolkenrace.apk" download="Wolkenrace-v1.2.0.apk">
+            ⬇ Download Wolkenrace.apk
+          </a>
+          <span class="meta-inline" id="apk-meta">Android 7.0+ (ARM64 &amp; ARMv7)</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <h2>✨ Nieuw in v1.2.0</h2>
+        <ul>
+          <li><strong>Fijne, vrouwelijke feeën</strong>: smaller hart-ovaal gezichtje, glanzende 3D-ogen met gekrulde wimpers en slank elfenpostuur.</li>
+          <li><strong>Volledige muziek &amp; geluidseffecten</strong>: 4 eigen soundtracks (menu, Zonne-Wolkenbaan, Regenboog-Avond en Sterrenhemel-Express) en 17 SFX-effecten.</li>
+          <li><strong>Samsung Tab A9+ optimalisatie</strong>: strakke 60 FPS frame-pacing, adaptieve 3D-schaal, scherpe 1920×1200 touch-HUD en geen haperingen.</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>📲 Installeren op Samsung Tab A9+</h2>
+        <ol>
+          <li>Tik hierboven op <strong>Download Wolkenrace.apk</strong>.</li>
+          <li>Open op de tablet <strong>Mijn bestanden → Downloads</strong> en tik op <code>Wolkenrace-v1.2.0.apk</code>.</li>
+          <li>Tik op <strong>Installeren</strong> (sta eenmalig <em>Onbekende apps installeren</em> toe).</li>
+        </ol>
+        <p style="margin:10px 0 0;font-size:13px;color:#546a90;">
+          <em>Tip:</em> stond er eerder een oudere v1.0/v1.1 op de tablet die met een andere sleutel was getekend? Verwijder dan eerst kort de oude app en installeer daarna v1.2.0.
+        </p>
+      </article>
+    </section>
+
+    <section class="gallery-section">
+      <h2>📸 In-game screenshots</h2>
+      <div class="gallery">
+        <figure class="shot">
+          <img src="/img/game_01_start.png" alt="Wolkenrace startscherm met Sterrenvleugels en Regenboogvleugels" loading="lazy" />
+          <figcaption>Startscherm — Sterrenvleugels vs. Regenboogvleugels</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="/img/game_04_podium_trophy.png" alt="Wolkenrace trofeepodium" loading="lazy" />
+          <figcaption>Feestelijk 3D-trofeepodium met sterrenconfetti</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="/img/game_02_sunny_race.png" alt="Zonne-Wolkenbaan tijdens race" loading="lazy" />
+          <figcaption>1. Zonne-Wolkenbaan</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="/img/game_05_sunset_race.png" alt="Regenboog-Avond tijdens race" loading="lazy" />
+          <figcaption>2. Regenboog-Avond (eigen soundtrack)</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="/img/game_03_starry_race.png" alt="Sterrenhemel-Express met noorderlicht" loading="lazy" />
+          <figcaption>3. Sterrenhemel-Express met noorderlicht</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="checksum" id="checksum-box">
+      Bestandsinformatie laden…
+    </section>
+  </main>
+
+  <script>
+    fetch("/api/release")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((info) => {
+        if (!info) return;
+        const mb = (info.totalSize / (1024 * 1024)).toFixed(1).replace(".", ",");
+        const verBadge = document.getElementById("ver-badge");
+        if (verBadge) verBadge.textContent = `★ Versie ${info.version}`;
+        const meta = document.getElementById("apk-meta");
+        if (meta) meta.textContent = `${mb} MB • Android 7.0+ (${info.architectures.join(" + ")})`;
+        const box = document.getElementById("checksum-box");
+        if (box) {
+          box.innerHTML =
+            `<strong>Bestand:</strong> <code>${info.fileName}</code> (${mb} MB, ${info.totalSize.toLocaleString("nl-NL")} bytes) • ` +
+            `<strong>SHA-256:</strong> <code>${info.sha256}</code>`;
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

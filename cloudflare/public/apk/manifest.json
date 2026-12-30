@@ -1,0 +1,26 @@
+{
+  "version": "1.2.0",
+  "versionCode": 3,
+  "fileName": "Wolkenrace-v1.2.0.apk",
+  "totalSize": 57774101,
+  "sha256": "e2d7734466eb4ca44eb56a9aa78596ab36ea31d5ad27db8f21986ed785331b01",
+  "builtAt": "2026-12-30T12:36:03Z",
+  "architectures": [
+    "arm64-v8a",
+    "armeabi-v7a"
+  ],
+  "parts": [
+    {
+      "path": "/apk/part-00.bin",
+      "size": 20971520
+    },
+    {
+      "path": "/apk/part-01.bin",
+      "size": 20971520
+    },
+    {
+      "path": "/apk/part-02.bin",
+      "size": 15831061
+    }
+  ]
+}
