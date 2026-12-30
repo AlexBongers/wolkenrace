@@ -124,33 +124,35 @@ def build_face_texture(variant: str, size: int = 512) -> bpy.types.Image:
     shadow_skin = np.array([0.93, 0.72, 0.62], dtype=np.float32)
     highlight_skin = np.array([1.00, 0.91, 0.83], dtype=np.float32)
 
-    edge_shade = _smoothstep(0.24, 0.52, np.abs(u - 0.5)) * 0.28 + (1.0 - _smoothstep(0.10, 0.24, v)) * 0.18
+    # Subtle sleek feminine cheekbone/jawline contour shading (accentuates narrow oval-heart face!)
+    edge_shade = _smoothstep(0.18, 0.44, np.abs(u - 0.5)) * 0.34 + (1.0 - _smoothstep(0.08, 0.22, v)) * 0.18
     canvas[..., :3] = base_skin * (1.0 - edge_shade[..., None]) + shadow_skin * edge_shade[..., None]
 
-    # Soft dimensional T-zone (forehead glow, delicate nose bridge, petite chin highlight)
-    f_glow = np.exp(-(((u - 0.5) / 0.17) ** 2 + ((v - 0.68) / 0.11) ** 2)) * 0.30
-    chin_glow = np.exp(-(((u - 0.5) / 0.052) ** 2 + ((v - 0.155) / 0.036) ** 2)) * 0.24
-    _blend_layer(canvas, highlight_skin, np.clip(f_glow + chin_glow, 0.0, 1.0))
+    # Soft dimensional T-zone (slender forehead glow, delicate nose bridge, petite chin highlight)
+    f_glow = np.exp(-(((u - 0.5) / 0.13) ** 2 + ((v - 0.68) / 0.11) ** 2)) * 0.30
+    nose_bridge_hi = np.exp(-(((u - 0.5) / 0.014) ** 2 + ((v - 0.44) / 0.075) ** 2)) * 0.26
+    chin_glow = np.exp(-(((u - 0.5) / 0.038) ** 2 + ((v - 0.145) / 0.034) ** 2)) * 0.24
+    _blend_layer(canvas, highlight_skin, np.clip(f_glow + nose_bridge_hi + chin_glow, 0.0, 1.0))
 
-    # Cute dainty fairy button nose: soft peach-rose warmth, delicate under-tip contour & tiny pearl highlight!
-    nose_warm = np.exp(-(((u - 0.5) / 0.036) ** 2 + ((v - 0.354) / 0.022) ** 2)) * 0.36
+    # Refined dainty fairy button nose: slender bridge shadow, coral-peach warmth & tiny pearl highlight (v=0.354)
+    nose_warm = np.exp(-(((u - 0.5) / 0.028) ** 2 + ((v - 0.356) / 0.020) ** 2)) * 0.36
     _blend_layer(canvas, (0.98, 0.62, 0.58), nose_warm)
-    nose_under = np.exp(-(((u - 0.5) / 0.024) ** 2 + ((v - 0.336) / 0.009) ** 2)) * 0.28
+    nose_under = np.exp(-(((u - 0.5) / 0.018) ** 2 + ((v - 0.338) / 0.008) ** 2)) * 0.30
     _blend_layer(canvas, (0.86, 0.58, 0.54), nose_under)
-    nose_hi = np.exp(-(((u - 0.5) / 0.012) ** 2 + ((v - 0.364) / 0.010) ** 2)) * 0.44
+    nose_hi = np.exp(-(((u - 0.5) / 0.010) ** 2 + ((v - 0.366) / 0.009) ** 2)) * 0.46
     _blend_layer(canvas, (1.00, 0.96, 0.92), nose_hi)
 
-    # Feminine diagonal rosy-peach cheekbone blush (swept softly upward beneath outer eyes!)
+    # Feminine high-cheekbone diagonal blush + subtle sculpted cheek-hollow warmth (narrower, refined!)
     for sx in (-1.0, 1.0):
-        du = (u - (0.5 + sx * 0.162)) * sx
-        dv = v - 0.355
-        ang = 0.34
+        du = (u - (0.5 + sx * 0.138)) * sx
+        dv = v - 0.372
+        ang = 0.40
         bu = du * math.cos(ang) + dv * math.sin(ang)
         bv = -du * math.sin(ang) + dv * math.cos(ang)
-        blush = np.exp(-((bu / 0.088) ** 2 + (bv / 0.044) ** 2)) * 0.52
+        blush = np.exp(-((bu / 0.070) ** 2 + (bv / 0.034) ** 2)) * 0.50
         _blend_layer(canvas, (0.99, 0.50, 0.60) if is_star else (0.99, 0.46, 0.66), blush)
-        # Delicate pearlescent cheekbone shimmer highlight
-        chk_hi = np.exp(-(((du - 0.012) / 0.034) ** 2 + ((dv - 0.024) / 0.015) ** 2)) * 0.24
+        # Delicate pearlescent high-cheekbone highlight shimmer
+        chk_hi = np.exp(-(((du - 0.010) / 0.028) ** 2 + ((dv - 0.024) / 0.014) ** 2)) * 0.26
         _blend_layer(canvas, (1.00, 0.95, 0.97), chk_hi)
 
     # Soft shimmer eyeshadow, delicate upper eyelid crease & SWEET joyfully arched feminine eyebrows!
@@ -159,58 +161,58 @@ def build_face_texture(variant: str, size: int = 512) -> bpy.types.Image:
     brow_col = (0.64, 0.42, 0.14) if is_star else (0.68, 0.18, 0.48)
 
     for sx in (-1.0, 1.0):
-        ex = 0.5 + sx * 0.123
-        ey = 0.462
+        ex = 0.5 + sx * 0.110
+        ey = 0.476
         du = (u - ex) * sx
         dv = v - ey
 
         # Very gentle warm peach-rose eyelid contour behind the 3D eye lens
-        sock = np.exp(-((du / 0.086) ** 2 + (dv / 0.072) ** 2)) * 0.16
+        sock = np.exp(-((du / 0.074) ** 2 + (dv / 0.064) ** 2)) * 0.16
         _blend_layer(canvas, (0.86, 0.64, 0.62), sock)
 
         # Delicate pastel shimmer eyeshadow sweeping softly over upper eyelid!
-        esh = np.exp(-(((du - 0.008) / 0.082) ** 2 + ((dv - 0.070) / 0.038) ** 2)) * 0.36
+        esh = np.exp(-(((du - 0.008) / 0.070) ** 2 + ((dv - 0.064) / 0.034) ** 2)) * 0.36
         _blend_layer(canvas, shadow_col, esh)
 
         # Delicate thin upper eyelid crease line hugging gently above the 3D eye rim!
-        c_t = np.clip(du / 0.080, -1.0, 1.0)
-        crease_y = 0.084 + 0.020 * np.cos(c_t * math.pi * 0.5)
-        crease_m = (1.0 - _smoothstep(0.0020, 0.0050, np.abs(dv - crease_y))) * (1.0 - _smoothstep(0.056, 0.082, np.abs(du)))
+        c_t = np.clip(du / 0.068, -1.0, 1.0)
+        crease_y = 0.076 + 0.018 * np.cos(c_t * math.pi * 0.5)
+        crease_m = (1.0 - _smoothstep(0.0018, 0.0046, np.abs(dv - crease_y))) * (1.0 - _smoothstep(0.048, 0.070, np.abs(du)))
         _blend_layer(canvas, crease_col, crease_m * 0.42)
 
-        # Soft rosy-brown micro-shading along outer lower lash rim (bright open doe-eye look!)
-        lo_t = np.clip(du / 0.075, -1.0, 1.0)
-        lo_y = -0.064 - 0.011 * np.cos(lo_t * math.pi * 0.5)
-        lo_sh = (1.0 - _smoothstep(0.0025, 0.009, np.abs(dv - lo_y))) * _smoothstep(-0.02, 0.03, du) * (1.0 - _smoothstep(0.055, 0.078, du))
+        # Soft rosy-brown micro-shading along outer lower lash rim
+        lo_t = np.clip(du / 0.064, -1.0, 1.0)
+        lo_y = -0.056 - 0.010 * np.cos(lo_t * math.pi * 0.5)
+        lo_sh = (1.0 - _smoothstep(0.0022, 0.008, np.abs(dv - lo_y))) * _smoothstep(-0.018, 0.024, du) * (1.0 - _smoothstep(0.046, 0.066, du))
         _blend_layer(canvas, (0.78, 0.54, 0.58), lo_sh * 0.28)
 
-        # SWEET, JOYFUL, FEMININE HIGH-ARCHED EYEBROWS!
-        bt = np.clip(du / 0.074, -1.0, 1.0)
-        brow_y = ey + 0.154 + 0.020 * np.cos(np.clip((bt - 0.12) * 1.15, -1.0, 1.0) * math.pi * 0.5) - 0.010 * _smoothstep(0.25, 1.0, bt)
-        brow_w = 0.0060 * (1.0 - 0.56 * _smoothstep(0.15, 0.98, bt)) * (0.82 + 0.18 * _smoothstep(-1.0, -0.55, bt))
-        brow_span = (1.0 - _smoothstep(0.056, 0.074, np.abs(du - 0.002)))
+        # SWEET, JOYFUL, SLENDER FEMININE HIGH-ARCHED EYEBROWS!
+        bt = np.clip(du / 0.064, -1.0, 1.0)
+        brow_y = ey + 0.136 + 0.020 * np.cos(np.clip((bt - 0.14) * 1.15, -1.0, 1.0) * math.pi * 0.5) - 0.010 * _smoothstep(0.25, 1.0, bt)
+        brow_w = 0.0056 * (1.0 - 0.58 * _smoothstep(0.15, 0.98, bt)) * (0.82 + 0.18 * _smoothstep(-1.0, -0.55, bt))
+        brow_span = (1.0 - _smoothstep(0.048, 0.064, np.abs(du - 0.002)))
         brow_mask = (1.0 - _smoothstep(brow_w * 0.55, brow_w * 1.15, np.abs(v - brow_y))) * brow_span
-        _blend_layer(canvas, brow_col, brow_mask * 0.82)
+        _blend_layer(canvas, brow_col, brow_mask * 0.84)
 
-    # Radiant, sweet, smiling glossy feminine rose-petal lips with Cupid's bow!
+    # Radiant, dainty, smiling glossy feminine rose-petal lips with Cupid's bow (aligned to dz=-0.094 -> v=0.246!)
     mu = u - 0.5
-    lip_w = 0.072
+    lip_w = 0.064
     mt = np.clip(mu / lip_w, -1.0, 1.0)
-    smile_curve = 0.262 + 0.028 * (mt ** 2)
-    lip_span = 1.0 - _smoothstep(0.054, lip_w, np.abs(mu))
+    smile_curve = 0.246 + 0.026 * (mt ** 2)
+    lip_span = 1.0 - _smoothstep(0.048, lip_w, np.abs(mu))
 
-    cupid_arch = 0.0130 * np.exp(-(((np.abs(mu) - 0.019) / 0.022) ** 2)) - 0.0038 * np.exp(-((mu / 0.011) ** 2))
+    cupid_arch = 0.0140 * np.exp(-(((np.abs(mu) - 0.016) / 0.019) ** 2)) - 0.0040 * np.exp(-((mu / 0.009) ** 2))
     up_top = smile_curve + 0.005 + cupid_arch * lip_span
     up_mask = _smoothstep(smile_curve - 0.003, smile_curve + 0.001, v) * (1.0 - _smoothstep(up_top - 0.002, up_top + 0.004, v)) * lip_span
 
-    lo_bot = smile_curve - 0.026 * np.exp(-((mu / 0.043) ** 2)) - 0.003
-    lo_mask = _smoothstep(lo_bot - 0.003, lo_bot + 0.004, v) * (1.0 - _smoothstep(smile_curve - 0.001, smile_curve + 0.003, v)) * (1.0 - _smoothstep(0.048, 0.066, np.abs(mu)))
+    lo_bot = smile_curve - 0.025 * np.exp(-((mu / 0.039) ** 2)) - 0.003
+    lo_mask = _smoothstep(lo_bot - 0.003, lo_bot + 0.004, v) * (1.0 - _smoothstep(smile_curve - 0.001, smile_curve + 0.003, v)) * (1.0 - _smoothstep(0.042, 0.058, np.abs(mu)))
 
-    part_line = (1.0 - _smoothstep(0.0016, 0.0042, np.abs(v - smile_curve))) * (1.0 - _smoothstep(0.056, 0.074, np.abs(mu)))
-    dimple = np.exp(-(((np.abs(mu) - 0.072) / 0.012) ** 2 + ((v - (0.262 + 0.030)) / 0.010) ** 2)) * 0.26
+    part_line = (1.0 - _smoothstep(0.0016, 0.0040, np.abs(v - smile_curve))) * (1.0 - _smoothstep(0.050, 0.066, np.abs(mu)))
+    dimple = np.exp(-(((np.abs(mu) - 0.065) / 0.010) ** 2 + ((v - (0.246 + 0.028)) / 0.009) ** 2)) * 0.26
 
-    lip_gloss = np.exp(-(((mu) / 0.022) ** 2 + ((v - (smile_curve - 0.012)) / 0.0065) ** 2)) * 0.72
-    bow_hi = np.exp(-(((np.abs(mu) - 0.018) / 0.013) ** 2 + ((v - (smile_curve + 0.016)) / 0.005) ** 2)) * 0.34
+    lip_gloss = np.exp(-(((mu) / 0.019) ** 2 + ((v - (smile_curve - 0.011)) / 0.0062) ** 2)) * 0.74
+    bow_hi = np.exp(-(((np.abs(mu) - 0.016) / 0.012) ** 2 + ((v - (smile_curve + 0.016)) / 0.0048) ** 2)) * 0.36
 
     lip_upper_col = (0.94, 0.36, 0.50) if is_star else (0.96, 0.32, 0.56)
     lip_lower_col = (1.00, 0.48, 0.60) if is_star else (1.00, 0.44, 0.64)

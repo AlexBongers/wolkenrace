@@ -198,26 +198,25 @@ def create_curve_tube(
 # ==================== DELICATE FEMININE HEAD, 3D EYES & CURLED LASHES ====================
 
 def _create_3d_almond_eye(name: str, sx: float, head_z: float, eye_mat, lash_mat):
-    """Create a big, luminous, joyful 3D Disney/Pixar fairy doe-eye + delicate curled 3D lashes!
-    Mathematically seated flush inside the sculpted eye socket so 100% of the glossy iris & catchlight
-    are cleanly visible (ZERO skin clipping, ZERO angry squint, ZERO floating bug-eyes!).
+    """Create a big, luminous, joyful 3D Disney/Pixar fairy doe-eye + delicate curled 3D lashes,
+    proportioned cleanly to the slender, narrow feminine fairy face (v9)!
     """
     parts = []
-    # Seated cleanly in the sculpted socket right below the head's vertical midpoint (youthful & sweet!)
-    cx = 0.060 * sx
-    cy = 0.137
-    cz = head_z - 0.014
+    # Seated flush inside sculpted eye socket on the slender oval-heart face
+    cx = 0.048 * sx
+    cy = 0.129
+    cz = head_z - 0.010
 
     # 1. Curved glossy rounded-almond doe-eye lens!
     bm = bmesh.new()
     uv_layer = bm.loops.layers.uv.new("UVMap")
     rings, segs = 5, 16
-    tilt = math.radians(2.8) * sx      # Soft, gentle feminine doe-eye lift (sweet & open, NEVER fierce!)
-    yaw = math.radians(-22.0) * sx     # Follows exact facial curvature!
-    rx_e = 0.044
-    rz_e = 0.0365
-    depth_e = 0.024
-    base_off = 0.006
+    tilt = math.radians(3.4) * sx      # Subtle graceful feminine almond lift
+    yaw = math.radians(-26.0) * sx     # Follows exact narrower ellipsoid facial curvature!
+    rx_e = 0.0385
+    rz_e = 0.0320
+    depth_e = 0.022
+    base_off = 0.002
 
     grid = []
     for r_i in range(rings + 1):
@@ -226,13 +225,14 @@ def _create_3d_almond_eye(name: str, sx: float, head_z: float, eye_mat, lash_mat
         for s_i in range(segs):
             ang = 2.0 * math.pi * s_i / segs
             ca, sa = math.cos(ang), math.sin(ang)
-            # Soft feminine smiling almond eye: graceful upper arch hugging iris top + soft gentle lower curve!
-            almond_z = sa * (1.00 if sa >= 0 else 0.88)
+            almond_z = sa * (1.00 if sa >= 0 else 0.86)
             lx = frac * rx_e * ca
             lz = frac * rz_e * almond_z
             tx = lx * math.cos(tilt) - lz * math.sin(tilt)
             tz = lx * math.sin(tilt) + lz * math.cos(tilt)
-            ly = base_off + depth_e * math.cos(frac * math.pi * 0.45)
+            # Tuck outer rim smoothly INTO the sculpted lid/cheek (ZERO floating rim or lower grey shadow!)
+            rim_tuck = -0.0065 * (frac ** 2.2) * (1.0 + 0.65 * max(0.0, -sa))
+            ly = base_off + depth_e * math.cos(frac * math.pi * 0.47) + rim_tuck
             wx = cx + tx * math.cos(yaw) - ly * math.sin(yaw)
             wy = cy + tx * math.sin(yaw) + ly * math.cos(yaw)
             wz = cz + tz
@@ -261,13 +261,13 @@ def _create_3d_almond_eye(name: str, sx: float, head_z: float, eye_mat, lash_mat
     # 2. Lush, sleek, organically curled 3D feminine upper eyelash line + graceful winged mascara flick!
     lash_pts = []
     for k in range(9):
-        t = k / 8.0  # 0 = inner corner -> 1 = sleek outer mascara wing!
+        t = k / 8.0
         u_local = (-0.84 + 2.02 * t) * sx
         if abs(u_local) <= 1.0:
             z_local = (math.sqrt(max(0.0, 1.0 - u_local * u_local)) ** 0.85) * 1.00
         else:
             over = abs(u_local) - 1.0
-            z_local = 0.18 + over * 1.35  # Graceful outward-upward feminine mascara wing!
+            z_local = 0.18 + over * 1.35
         lx = rx_e * u_local
         lz = rz_e * z_local
         tx = lx * math.cos(tilt) - lz * math.sin(tilt)
@@ -276,42 +276,41 @@ def _create_3d_almond_eye(name: str, sx: float, head_z: float, eye_mat, lash_mat
         wx = cx + tx * math.cos(yaw) - ly * math.sin(yaw)
         wy = cy + tx * math.sin(yaw) + ly * math.cos(yaw)
         wz = cz + tz
-        # Lush feminine mascara line: fine inner -> rich lush outer arch -> whisper-thin tapered wing!
-        rad = 0.0026 + 0.0038 * math.sin(t * math.pi) * (0.60 + 0.65 * t)
+        rad = 0.0023 + 0.0034 * math.sin(t * math.pi) * (0.60 + 0.65 * t)
         if k == 8:
-            rad = 0.0012
+            rad = 0.0011
         lash_pts.append((wx, wy, wz, rad))
 
     parts.append(create_curve_tube(f"UpperLash_{name}", lash_pts, mat=lash_mat, ring_segs=5, curve_res=2, flatness=0.58))
 
-    # Sleek cohesive outer curled lash fan sweeping gracefully OUTWARD & gently upward (never poking straight up!)
+    # Sleek cohesive outer curled lash fan sweeping gracefully outward & gently upward
     p_b1 = lash_pts[6]
     p_t1 = lash_pts[8]
     parts.append(create_curve_tube(f"LashWingA_{name}", [
-        (p_b1[0], p_b1[1], p_b1[2], 0.0032),
-        (p_t1[0] + 0.006 * sx, p_t1[1] + 0.004, p_t1[2] + 0.007, 0.0020),
-        (p_t1[0] + 0.013 * sx, p_t1[1] + 0.006, p_t1[2] + 0.014, 0.0008),
+        (p_b1[0], p_b1[1], p_b1[2], 0.0028),
+        (p_t1[0] + 0.005 * sx, p_t1[1] + 0.003, p_t1[2] + 0.006, 0.0018),
+        (p_t1[0] + 0.011 * sx, p_t1[1] + 0.005, p_t1[2] + 0.013, 0.0007),
     ], mat=lash_mat, ring_segs=4, curve_res=2, flatness=0.55))
 
     p_b2 = lash_pts[7]
     parts.append(create_curve_tube(f"LashWingB_{name}", [
-        (p_b2[0], p_b2[1], p_b2[2], 0.0026),
-        (p_b2[0] + 0.009 * sx, p_b2[1] + 0.003, p_b2[2] + 0.004, 0.0016),
-        (p_b2[0] + 0.016 * sx, p_b2[1] + 0.004, p_b2[2] + 0.008, 0.0007),
+        (p_b2[0], p_b2[1], p_b2[2], 0.0023),
+        (p_b2[0] + 0.008 * sx, p_b2[1] + 0.0025, p_b2[2] + 0.0035, 0.0014),
+        (p_b2[0] + 0.014 * sx, p_b2[1] + 0.0035, p_b2[2] + 0.007, 0.0006),
     ], mat=lash_mat, ring_segs=4, curve_res=2, flatness=0.55))
 
     return parts
 
 
-def create_sculpted_head(face_mat, eye_mat, lash_mat, outfit_mat, center_z: float = 1.38):
-    """Sweet, delicate, genuinely feminine Disney/Pixar fairy head (v7):
-    - Petite balanced heart-oval proportions (NO elongated alien chin, NO balloon head!)
-    - Youthful eye placement slightly below vertical midpoint with generous smooth sockets
-    - Cute soft button fairy nose (ZERO harsh shadow triangle!)
-    - Gently sculpted smiling lips aligned to FaceTex + soft feminine cheekbones + delicate elf ears!
+def create_sculpted_head(face_mat, eye_mat, lash_mat, outfit_mat, center_z: float = 1.355):
+    """Slender, delicate, unmistakably feminine Disney/Winx/Tinkerbell fairy head (v9):
+    - Narrow graceful oval-heart proportions (width/height ~0.72 — ZERO wide round melon/chibi face!)
+    - Refined high cheekbones tapering smoothly along a sleek feminine V-jawline to a dainty chin
+    - Generous smooth eye sockets housing the glossy 3D doe-eyes seamlessly
+    - Delicate petite nose, sculpted Cupid's-bow lips & graceful elf ears seated snugly at narrow temples!
     """
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=34, v_segments=24, radius=0.176)
+    bmesh.ops.create_uvsphere(bm, u_segments=34, v_segments=24, radius=0.168)
     uv_layer = bm.loops.layers.uv.new("UVMap")
 
     for v in bm.verts:
@@ -319,34 +318,36 @@ def create_sculpted_head(face_mat, eye_mat, lash_mat, outfit_mat, center_z: floa
         r_orig = max(1e-5, math.sqrt(x * x + y * y + z * z))
         nx, ny, nz = x / r_orig, y / r_orig, z / r_orig
 
-        # Balanced sweet Disney-Pixar oval-heart head (petite chin, graceful softly rounded cheeks!)
-        z_s = z * 1.03
-        # Shorten bottom-most chin very slightly so lower face stays youthful, sweet & dainty!
-        if nz < -0.50:
-            z_s += (-0.50 - nz) * 0.018
-        jaw_t = max(0.0, min(1.0, (-nz - 0.14) / 0.84))
-        # Soft heart-shaped jawline: gently full feminine cheeks tapering sweetly to a petite dainty chin!
-        x_scale = 0.94 - 0.28 * (jaw_t ** 1.65)
-        y_scale = 0.96 - 0.10 * (jaw_t ** 1.65)
+        # Graceful slender feminine heart-oval head with textbook Disney golden-ratio chin!
+        z_s = z * 1.05
+        # Keep lower chin petite & dainty (mouth->chin = 0.060m, NEVER elongated banana chin!)
+        if nz < -0.45:
+            z_s += (-0.45 - nz) * 0.038
+        jaw_t = max(0.0, min(1.0, (0.04 - nz) / 0.98))
+        # Narrow refined temples/cheeks tapering sleekly down a delicate feminine V-heart jawline!
+        x_scale = 0.78 - 0.34 * (jaw_t ** 1.38)
+        y_scale = 0.94 - 0.12 * (jaw_t ** 1.55)
 
         front = max(0.0, ny)
-        # Soft high feminine smiling cheeks
-        cheek_hi = math.exp(-(((abs(nx) - 0.45) / 0.26) ** 2 + ((nz + 0.22) / 0.20) ** 2)) * 0.012 * front
-        # Generous smooth eye sockets so 100% of our glossy 3D doe-eyes sit cleanly without clipping!
-        socket = -math.exp(-(((abs(nx) - 0.37) / 0.24) ** 2 + ((nz + 0.05) / 0.22) ** 2)) * 0.022 * (front ** 1.4)
-        # Cute petite upturned button fairy nose (soft & dainty, zero harsh triangle shadow!)
-        nose_bridge = math.exp(-((nx / 0.09) ** 2 + ((nz + 0.16) / 0.12) ** 2)) * 0.005 * (front ** 3)
-        nose_tip = math.exp(-((nx / 0.10) ** 2 + ((nz + 0.30) / 0.085) ** 2)) * 0.0125 * (front ** 3)
-        # Gently sculpted smiling lips aligned to painted Cupid's-bow lips (nz = -0.46..-0.54 -> v = 0.262!)
-        mouth_u = math.exp(-((nx / 0.22) ** 2 + ((nz + 0.46) / 0.065) ** 2)) * 0.0065 * (front ** 2.5)
-        mouth_l = math.exp(-((nx / 0.18) ** 2 + ((nz + 0.54) / 0.065) ** 2)) * 0.0075 * (front ** 2.5)
-        # Subtle delicate chin cushion
-        chin_pt = math.exp(-((nx / 0.22) ** 2 + ((nz + 0.78) / 0.16) ** 2)) * 0.006 * (front ** 2)
+        # Refined, subtly sculpted high smiling cheekbones right up under the lower eyelid!
+        cheek_hi = math.exp(-(((abs(nx) - 0.42) / 0.25) ** 2 + ((nz + 0.20) / 0.16) ** 2)) * 0.009 * front
+        # Subtle feminine hollow right below cheekbones (slim refined cheeks, zero baby puff!)
+        cheek_hollow = -math.exp(-(((abs(nx) - 0.56) / 0.22) ** 2 + ((nz + 0.44) / 0.17) ** 2)) * 0.006 * front
+        # Smooth sculpted eye socket centered tightly on the eye opening (cheek rises smoothly right up to lower lid!)
+        socket = -math.exp(-(((abs(nx) - 0.36) / 0.22) ** 2 + ((nz + 0.01) / 0.17) ** 2)) * 0.018 * (front ** 1.4)
+        # Delicate slender upturned fairy nose!
+        nose_bridge = math.exp(-((nx / 0.08) ** 2 + ((nz + 0.15) / 0.12) ** 2)) * 0.006 * (front ** 3)
+        nose_tip = math.exp(-((nx / 0.09) ** 2 + ((nz + 0.30) / 0.08) ** 2)) * 0.013 * (front ** 3)
+        # Dainty sculpted smiling lips aligned to FaceTex (nz = -0.50..-0.58 -> v = 0.246!)
+        mouth_u = math.exp(-((nx / 0.20) ** 2 + ((nz + 0.50) / 0.062) ** 2)) * 0.0065 * (front ** 2.5)
+        mouth_l = math.exp(-((nx / 0.16) ** 2 + ((nz + 0.58) / 0.062) ** 2)) * 0.0075 * (front ** 2.5)
+        # Petite, softly rounded delicate feminine chin
+        chin_pt = math.exp(-((nx / 0.18) ** 2 + ((nz + 0.82) / 0.15) ** 2)) * 0.0065 * (front ** 2)
 
         v.co = Vector((
-            x * x_scale + cheek_hi * (1.0 if x >= 0 else -1.0) * 0.45,
-            y * y_scale + cheek_hi + socket + nose_bridge + nose_tip + mouth_u + mouth_l + chin_pt,
-            z_s + nose_tip * 0.16 - chin_pt * 0.12 + center_z,
+            x * x_scale + (cheek_hi * 0.25 + cheek_hollow * 0.85) * (1.0 if x >= 0 else -1.0),
+            y * y_scale + cheek_hi + cheek_hollow * 0.35 + socket + nose_bridge + nose_tip + mouth_u + mouth_l + chin_pt,
+            z_s + nose_tip * 0.16 - chin_pt * 0.15 + center_z,
         ))
 
     for f in bm.faces:
@@ -369,13 +370,13 @@ def create_sculpted_head(face_mat, eye_mat, lash_mat, outfit_mat, center_z: floa
     parts.extend(_create_3d_almond_eye("L", -1.0, center_z, eye_mat, lash_mat))
     parts.extend(_create_3d_almond_eye("R",  1.0, center_z, eye_mat, lash_mat))
 
-    # Graceful delicate curved fairy elf ears peeking sweetly from behind cheek-framing locks
+    # Graceful delicate curved fairy elf ears anchored snugly to the narrower head sides
     for sx in (-1.0, 1.0):
         ear_pts = [
-            (0.150 * sx, -0.015, center_z - 0.028, 0.022),
-            (0.184 * sx, -0.036, center_z - 0.014, 0.020),
-            (0.222 * sx, -0.056, center_z + 0.010, 0.012),
-            (0.246 * sx, -0.070, center_z + 0.034, 0.0025),
+            (0.122 * sx, -0.015, center_z - 0.024, 0.019),
+            (0.158 * sx, -0.036, center_z - 0.010, 0.017),
+            (0.198 * sx, -0.056, center_z + 0.014, 0.010),
+            (0.224 * sx, -0.070, center_z + 0.038, 0.0022),
         ]
         parts.append(create_curve_tube(f"FairyEar_{sx}", ear_pts, mat=outfit_mat, ring_segs=6, curve_res=2, flatness=0.42, atlas_col=0))
 
@@ -473,13 +474,13 @@ def create_sculpted_petal(name: str, length: float, max_width: float, flare_angl
 def create_body_and_gown(outfit_mat, gold_mat, gem_mat, is_star: bool):
     """Delicately built slender fairy-girl torso: swan neck, narrow sloping shoulders, slim waist & petal dress!"""
     parts = []
-    # Slender swan neck + gracefully sloping feminine collarbone & shoulders (atlas col 0 = velvety peach skin)
+    # Slender swan neck + gracefully sloping feminine collarbone & shoulders (matched to sleek narrow jaw!)
     parts.append(_loft_body_rings("NeckChest", [
-        (1.22, 0.036, 0.034, -0.004),
-        (1.15, 0.035, 0.034,  0.000),
-        (1.105, 0.046, 0.040, 0.002),
-        (1.080, 0.084, 0.056, 0.004),
-        (1.045, 0.114, 0.068, 0.006),
+        (1.22, 0.032, 0.031, -0.004),
+        (1.15, 0.031, 0.031,  0.000),
+        (1.105, 0.043, 0.038, 0.002),
+        (1.080, 0.082, 0.054, 0.004),
+        (1.045, 0.112, 0.067, 0.006),
         (0.990, 0.114, 0.078, 0.010),
     ], outfit_mat, atlas_col=0))
 
@@ -622,24 +623,23 @@ def create_limbs_and_wand(outfit_mat, gold_mat, gem_mat, is_star: bool):
 
 # ==================== ROMANTIC SILKY PRINCESS HAIR & DAINTY CROWNS ====================
 
-def create_silky_hair_and_crown(hair_mat, outfit_mat, gold_mat, gem_mat, is_star: bool, head_z: float = 1.38):
-    """Romantic feminine princess coiffure (v7):
-    - Smooth rounded crown dome cleanly tucked behind bangs (ZERO Z-fighting!)
-    - Silky side-parted curtain bangs hugging close to the upper forehead right ABOVE her joyful eyebrows
-    - Seamless cheek-framing waves rooted smoothly inside the crown (ZERO blunt floating stumps!)
-    - Graceful wavy princess back hair starting tucked inside the crown (ZERO boxy side flaps!)
+def create_silky_hair_and_crown(hair_mat, outfit_mat, gold_mat, gem_mat, is_star: bool, head_z: float = 1.355):
+    """Romantic feminine princess coiffure fitted snugly to the slender, narrower fairy head (v9):
+    - Sleek narrow crown dome hugging the graceful oval skull (NO wide helmet!)
+    - Romantic side-parted curtain bangs framing her slimmer forehead & cheeks delicately
+    - Graceful wavy princess back hair & dainty crown jewelry sized proportionally!
     """
     parts = []
 
-    # 1. Smooth voluminous feminine crown dome (recessed cleanly at front forehead behind sweeping fringe)
+    # 1. Smooth sleek feminine crown dome scaled narrowly to match the slender heart-oval skull!
     bm_cap = bmesh.new()
-    bmesh.ops.create_uvsphere(bm_cap, u_segments=22, v_segments=16, radius=0.188)
+    bmesh.ops.create_uvsphere(bm_cap, u_segments=22, v_segments=16, radius=0.180)
     uv_cap = bm_cap.loops.layers.uv.new("UVMap")
     for v in bm_cap.verts:
-        vx, vy, vz = v.co.x * 1.01, v.co.y * 1.03 - 0.022, v.co.z * 1.06 + 0.022
-        # Tuck entire front face/hairline cleanly behind bangs so zero flat cap band peeks out under the part!
-        if vy > -0.02 and vz < 0.168:
-            pull = max(0.0, min(1.0, (0.168 - vz) / 0.080)) * max(0.0, min(1.0, (vy + 0.02) / 0.080))
+        vx, vy, vz = v.co.x * 0.84, v.co.y * 0.99 - 0.018, v.co.z * 1.05 + 0.020
+        # Recess only the center forehead/face opening behind the curtain bangs (keeps upper temples seamlessly covered!)
+        if vy > -0.01 and vz < 0.148:
+            pull = max(0.0, min(1.0, (0.148 - vz) / 0.075)) * max(0.0, min(1.0, (vy + 0.01) / 0.075)) * max(0.0, min(1.0, (0.135 - abs(vx)) / 0.055))
             vy -= pull * 0.16
         v.co = Vector((vx, vy, vz + head_z))
     for f in bm_cap.faces:
@@ -649,47 +649,44 @@ def create_silky_hair_and_crown(hair_mat, outfit_mat, gold_mat, gem_mat, is_star
     bmesh.ops.recalc_face_normals(bm_cap, faces=bm_cap.faces)
     parts.append(create_mesh_obj("HairCap", bm_cap, mat=hair_mat, smooth=True))
 
-    # 2. Sleek romantic side-parted silky princess bangs (hugging smoothly along forehead curve -> ZERO harsh overhang!)
+    # 2. Sleek romantic side-parted silky princess bangs draping softly just above her joyful eyebrows!
     bang_specs = [
-        # Main sweeping curtain across upper right forehead (clears eyebrows brightly!)
-        [(-0.048, 0.052, head_z + 0.212, 0.032), ( 0.015, 0.142, head_z + 0.154, 0.050), ( 0.102, 0.142, head_z + 0.100, 0.044), ( 0.160, 0.095, head_z + 0.025, 0.034), ( 0.178, 0.035, head_z - 0.070, 0.012)],
-        # Layered soft inner-right fringe kissing gracefully above brow arch
-        [(-0.046, 0.072, head_z + 0.198, 0.028), ( 0.020, 0.155, head_z + 0.125, 0.038), ( 0.092, 0.148, head_z + 0.080, 0.030), ( 0.144, 0.108, head_z + 0.022, 0.012)],
-        # Delicate silky feather wisp near the side part
-        [(-0.044, 0.088, head_z + 0.188, 0.022), (-0.002, 0.162, head_z + 0.118, 0.024), ( 0.046, 0.162, head_z + 0.088, 0.009)],
+        # Main sweeping curtain across upper right forehead (lush seamless coverage up to the crown!)
+        [(-0.038, 0.048, head_z + 0.200, 0.030), ( 0.016, 0.134, head_z + 0.148, 0.052), ( 0.086, 0.128, head_z + 0.094, 0.044), ( 0.132, 0.082, head_z + 0.018, 0.032), ( 0.144, 0.028, head_z - 0.070, 0.011)],
+        # Layered soft inner-right fringe kissing gently just above brow arch
+        [(-0.036, 0.068, head_z + 0.188, 0.024), ( 0.016, 0.146, head_z + 0.114, 0.034), ( 0.074, 0.138, head_z + 0.072, 0.026), ( 0.116, 0.096, head_z + 0.016, 0.011)],
+        # Delicate silky feather wisp sweeping softly over upper center forehead
+        [(-0.034, 0.082, head_z + 0.178, 0.020), (-0.002, 0.154, head_z + 0.106, 0.021), ( 0.038, 0.152, head_z + 0.078, 0.008)],
         # Main sweeping curtain across upper left forehead & temple
-        [(-0.042, 0.055, head_z + 0.210, 0.032), (-0.112, 0.136, head_z + 0.146, 0.048), (-0.164, 0.094, head_z + 0.064, 0.038), (-0.178, 0.038, head_z - 0.045, 0.012)],
+        [(-0.034, 0.052, head_z + 0.198, 0.028), (-0.090, 0.126, head_z + 0.134, 0.043), (-0.132, 0.084, head_z + 0.056, 0.034), (-0.144, 0.032, head_z - 0.048, 0.011)],
         # Layered soft left brow-framing fringe
-        [(-0.050, 0.076, head_z + 0.194, 0.026), (-0.106, 0.148, head_z + 0.116, 0.034), (-0.150, 0.110, head_z + 0.042, 0.022), (-0.162, 0.062, head_z - 0.042, 0.010)],
-        # Graceful silky cheek-framing princess curls draping gently over collarbone (clears puff sleeves!)
-        [( 0.092, 0.012, head_z + 0.178, 0.022), ( 0.160, 0.045, head_z + 0.098, 0.036), ( 0.178, 0.042, head_z - 0.010, 0.032), ( 0.160, 0.068, head_z - 0.130, 0.024), ( 0.128, 0.088, head_z - 0.228, 0.015), ( 0.136, 0.082, head_z - 0.278, 0.005)],
-        [(-0.092, 0.012, head_z + 0.178, 0.022), (-0.160, 0.045, head_z + 0.098, 0.036), (-0.178, 0.042, head_z - 0.010, 0.032), (-0.160, 0.068, head_z - 0.130, 0.024), (-0.128, 0.088, head_z - 0.228, 0.015), (-0.136, 0.082, head_z - 0.278, 0.005)],
+        [(-0.040, 0.072, head_z + 0.184, 0.023), (-0.086, 0.138, head_z + 0.106, 0.030), (-0.122, 0.100, head_z + 0.036, 0.020), (-0.132, 0.054, head_z - 0.044, 0.009)],
+        # Graceful silky cheek-framing princess waves curving close past her narrow feminine jawline!
+        [( 0.074, 0.010, head_z + 0.168, 0.020), ( 0.128, 0.040, head_z + 0.090, 0.030), ( 0.140, 0.038, head_z - 0.012, 0.027), ( 0.126, 0.064, head_z - 0.130, 0.021), ( 0.110, 0.084, head_z - 0.228, 0.014), ( 0.120, 0.078, head_z - 0.276, 0.005)],
+        [(-0.074, 0.010, head_z + 0.168, 0.020), (-0.128, 0.040, head_z + 0.090, 0.030), (-0.140, 0.038, head_z - 0.012, 0.027), (-0.126, 0.064, head_z - 0.130, 0.021), (-0.110, 0.084, head_z - 0.228, 0.014), (-0.120, 0.078, head_z - 0.276, 0.005)],
     ]
     for i, pts in enumerate(bang_specs):
         parts.append(create_curve_tube(f"Bang_{i}", pts, mat=hair_mat, ring_segs=6, curve_res=3, flatness=0.44 if i < 5 else 0.56))
 
-    # 3. Seamless Graceful Flowing Princess Hair Mane cascading down her back!
-    # Starts tucked cleanly INSIDE the back-crown of HairCap (ZERO boxy top-side corners!), widens gently below ears,
-    # and tapers into lush fairy waves down her back!
+    # 3. Seamless Graceful Flowing Princess Hair Mane cascading down her slender back!
     bm_m = bmesh.new()
     uv_m = bm_m.loops.layers.uv.new("UVMap")
     rows, cols = 10, 14
     grid_f, grid_b = [], []
     for r in range(rows + 1):
         t = r / rows
-        # Smooth organic silhouette: narrow tucked inside crown (0.085) -> soft full feminine waves (0.245) -> graceful feathered taper (0.11)!
-        half_w = 0.085 + 0.165 * (math.sin(t * math.pi * 0.88) ** 0.90) - 0.045 * (t ** 2.4)
-        z_r = head_z + 0.145 - 0.72 * (t ** 1.04)
-        y_base = -0.065 - 0.30 * (t ** 0.96) - 0.038 * math.sin(t * 5.0)
-        thick = 0.054 * math.sin(t * math.pi * 0.84 + 0.20) * (1.0 - 0.64 * (t ** 1.8))
+        half_w = 0.072 + 0.155 * (math.sin(t * math.pi * 0.88) ** 0.90) - 0.042 * (t ** 2.4)
+        z_r = head_z + 0.150 - 0.72 * (t ** 1.04)
+        y_base = -0.060 - 0.29 * (t ** 0.96) - 0.036 * math.sin(t * 5.0)
+        thick = 0.050 * math.sin(t * math.pi * 0.84 + 0.20) * (1.0 - 0.64 * (t ** 1.8))
         rf, rb = [], []
         for c in range(cols + 1):
             s = -1.0 + 2.0 * c / cols
             ang = s * math.radians(70)
-            flute = math.cos(s * 6.0 * math.pi) * 0.012 * math.sin(t * math.pi)
-            scallop_z = 0.055 * (s * s) * (t ** 1.1) + 0.020 * math.cos(s * 5.0 * math.pi) * (t ** 1.4)
-            xv = half_w * math.sin(ang) * 1.10
-            yv = y_base + (1.0 - math.cos(ang)) * 0.11
+            flute = math.cos(s * 6.0 * math.pi) * 0.011 * math.sin(t * math.pi)
+            scallop_z = 0.052 * (s * s) * (t ** 1.1) + 0.020 * math.cos(s * 5.0 * math.pi) * (t ** 1.4)
+            xv = half_w * math.sin(ang) * 1.08
+            yv = y_base + (1.0 - math.cos(ang)) * 0.10
             zv = z_r + scallop_z
             rf.append(bm_m.verts.new((xv, yv + thick * 0.45, zv)))
             rb.append(bm_m.verts.new((xv, yv - thick * 0.55 - flute, zv)))
@@ -715,33 +712,33 @@ def create_silky_hair_and_crown(hair_mat, outfit_mat, gold_mat, gem_mat, is_star
     bmesh.ops.recalc_face_normals(bm_m, faces=bm_m.faces)
     parts.append(create_mesh_obj("FlowingHairMane", bm_m, mat=hair_mat, smooth=True))
 
-    # 4. Delicate Princess Tiara / Dainty Blossom Wreath seated snugly onto the crown!
+    # 4. Delicate Princess Tiara / Dainty Blossom Wreath fitted snugly onto her slimmer crown!
     if is_star:
-        dpts = [(0.154 * math.sin(t * math.radians(66)), 0.132 * math.cos(t * math.radians(66)) + 0.004, head_z + 0.168 + 0.040 * (math.cos(t * math.pi * 0.5) ** 2), 0.0095 if abs(t) < 0.35 else 0.0064) for t in (-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0)]
+        dpts = [(0.128 * math.sin(t * math.radians(66)), 0.122 * math.cos(t * math.radians(66)) + 0.004, head_z + 0.160 + 0.036 * (math.cos(t * math.pi * 0.5) ** 2), 0.0088 if abs(t) < 0.35 else 0.0058) for t in (-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0)]
         parts.append(create_curve_tube("StarDiadem", dpts, mat=gold_mat, ring_segs=5, curve_res=2))
-        parts.append(create_star_3d("DiademStar", outer_r=0.054, inner_r=0.023, thickness=0.020, location=(0.0, 0.144, head_z + 0.242), rotation=(math.radians(-14), 0.0, 0.0), mat=gem_mat))
+        parts.append(create_star_3d("DiademStar", outer_r=0.048, inner_r=0.021, thickness=0.019, location=(0.0, 0.134, head_z + 0.230), rotation=(math.radians(-14), 0.0, 0.0), mat=gem_mat))
         for sx in (-1.0, 1.0):
-            parts.append(create_star_3d(f"DiademSide_{sx}", outer_r=0.030, inner_r=0.013, thickness=0.015, location=(0.078 * sx, 0.128, head_z + 0.210), rotation=(math.radians(-12), 0.0, math.radians(-22 * sx)), mat=gold_mat))
-            parts.append(create_star_3d(f"HairStar_{sx}", outer_r=0.034, inner_r=0.015, thickness=0.015, location=(0.100 * sx, -0.184, head_z + 0.045), rotation=(math.radians(18), 0.0, math.radians(24 * sx)), mat=gem_mat))
+            parts.append(create_star_3d(f"DiademSide_{sx}", outer_r=0.027, inner_r=0.012, thickness=0.014, location=(0.066 * sx, 0.118, head_z + 0.200), rotation=(math.radians(-12), 0.0, math.radians(-22 * sx)), mat=gold_mat))
+            parts.append(create_star_3d(f"HairStar_{sx}", outer_r=0.032, inner_r=0.014, thickness=0.014, location=(0.084 * sx, -0.174, head_z + 0.044), rotation=(math.radians(18), 0.0, math.radians(24 * sx)), mat=gem_mat))
     else:
-        vpts = [(0.156 * math.sin(t * math.radians(70)), 0.132 * math.cos(t * math.radians(70)) + 0.004, head_z + 0.172 + 0.026 * math.cos(t * math.pi * 0.5), 0.0078) for t in (-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0)]
+        vpts = [(0.130 * math.sin(t * math.radians(70)), 0.122 * math.cos(t * math.radians(70)) + 0.004, head_z + 0.164 + 0.024 * math.cos(t * math.pi * 0.5), 0.0074) for t in (-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0)]
         parts.append(create_curve_tube("FlowerVine", vpts, mat=gold_mat, ring_segs=4, curve_res=2))
         for fi in range(5):
             t = -0.82 + 0.41 * fi
             ang = t * math.radians(64)
-            fx, fy, fz = 0.156 * math.sin(ang), 0.138 * math.cos(ang) + 0.006, head_z + 0.186 + 0.026 * math.cos(t * math.pi * 0.5)
-            parts.append(create_uv_sphere(f"FlCore_{fi}", radius=0.013, segments=6, rings=4, location=(fx, fy + 0.008, fz), mat=gold_mat))
+            fx, fy, fz = 0.130 * math.sin(ang), 0.128 * math.cos(ang) + 0.006, head_z + 0.178 + 0.024 * math.cos(t * math.pi * 0.5)
+            parts.append(create_uv_sphere(f"FlCore_{fi}", radius=0.012, segments=6, rings=4, location=(fx, fy + 0.007, fz), mat=gold_mat))
             for pi in range(5):
                 pa = 2.0 * math.pi * pi / 5.0
-                fp = create_uv_sphere(f"FlP_{fi}_{pi}", radius=0.018, segments=6, rings=4, scale=(0.86, 0.45, 1.15), location=(fx + 0.020 * math.cos(pa) * math.cos(ang), fy + 0.006 - 0.020 * math.cos(pa) * math.sin(ang), fz + 0.020 * math.sin(pa)), rotation=(math.radians(-14), 0.0, -ang), mat=outfit_mat)
+                fp = create_uv_sphere(f"FlP_{fi}_{pi}", radius=0.0165, segments=6, rings=4, scale=(0.86, 0.45, 1.15), location=(fx + 0.018 * math.cos(pa) * math.cos(ang), fy + 0.005 - 0.018 * math.cos(pa) * math.sin(ang), fz + 0.018 * math.sin(pa)), rotation=(math.radians(-14), 0.0, -ang), mat=outfit_mat)
                 parts.append(map_obj_to_atlas_col(fp, 2 + fi))
 
-        parts.append(create_uv_sphere("HairBowKnot", radius=0.026, segments=8, rings=5, location=(0.0, -0.194, head_z + 0.055), mat=gold_mat))
+        parts.append(create_uv_sphere("HairBowKnot", radius=0.024, segments=8, rings=5, location=(0.0, -0.184, head_z + 0.056), mat=gold_mat))
         for sx in (-1.0, 1.0):
             parts.append(create_curve_tube(f"HairBow_{sx}", [
-                (0.012 * sx, -0.194, head_z + 0.055, 0.013), (0.078 * sx, -0.208, head_z + 0.092, 0.030),
-                (0.116 * sx, -0.214, head_z + 0.055, 0.030), (0.074 * sx, -0.204, head_z + 0.020, 0.022),
-                (0.014 * sx, -0.194, head_z + 0.050, 0.012),
+                (0.011 * sx, -0.184, head_z + 0.056, 0.012), (0.070 * sx, -0.196, head_z + 0.090, 0.027),
+                (0.104 * sx, -0.202, head_z + 0.056, 0.027), (0.068 * sx, -0.192, head_z + 0.024, 0.020),
+                (0.012 * sx, -0.184, head_z + 0.052, 0.011),
             ], mat=outfit_mat, ring_segs=5, curve_res=2, flatness=0.35, atlas_col=2 if sx < 0 else 6))
 
     return parts
@@ -902,7 +899,7 @@ def build_fairy(variant: str):
     )
 
     body_parts = []
-    head_z = 1.355
+    head_z = 1.342
     body_parts.extend(create_sculpted_head(m_face, m_eye, m_lash, m_outfit, center_z=head_z))
     body_parts.extend(create_silky_hair_and_crown(m_hair, m_outfit, m_gold, m_gem, is_star, head_z=head_z))
     body_parts.extend(create_body_and_gown(m_outfit, m_gold, m_gem, is_star))
