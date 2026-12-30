@@ -145,14 +145,22 @@ func _build_speedlines() -> void:
 	_speedlines_mat.shader = load("res://shaders/speedlines.gdshader")
 	_speedlines_mat.set_shader_parameter("intensity", 0.0)
 	_speedlines_rect.material = _speedlines_mat
+	_speedlines_rect.visible = false
 	add_child(_speedlines_rect)
 
 
 func set_speedlines(intensity: float, tint: Color, rainbow_mix: float = 0.0) -> void:
-	if _speedlines_mat:
-		_speedlines_mat.set_shader_parameter("intensity", clampf(intensity, 0.0, 1.0))
-		_speedlines_mat.set_shader_parameter("tint_color", tint)
-		_speedlines_mat.set_shader_parameter("rainbow_mix", clampf(rainbow_mix, 0.0, 1.0))
+	if not _speedlines_rect or not _speedlines_mat:
+		return
+	var clamped := clampf(intensity, 0.0, 1.0)
+	var active := clamped > 0.012
+	if _speedlines_rect.visible != active:
+		_speedlines_rect.visible = active
+	if not active:
+		return
+	_speedlines_mat.set_shader_parameter("intensity", clamped)
+	_speedlines_mat.set_shader_parameter("tint_color", tint)
+	_speedlines_mat.set_shader_parameter("rainbow_mix", clampf(rainbow_mix, 0.0, 1.0))
 
 
 func _build_fps_badge() -> void:

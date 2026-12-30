@@ -2,22 +2,66 @@ extends Node3D
 class_name CourseBuilder
 
 # Builds 3 distinct, sweeping 3D cloud courses along smooth Curve3D tracks —
-# 100% Blender 5.3 sculpted GLB assets + custom storybook sky & plush cloud shaders:
-# - Camera-proximity fading stylized cumulus clouds (NEVER block camera view!)
-# - Golden Turbo Clouds, grand Start/Finish cloud islands
-# - Winged golden & 6-color rainbow speed rings with animated shimmer portals
-# - Spinning 3D Golden Collectible Sky Stars with magnetic pickup feel
-# - Fairytale Sky Landmarks: glowing Wolkenkasteel, teardrop hot-air balloons,
-#   giant Sky Rainbows, Crescent Moon, Aurora Borealis sky & 3D MultiMesh stars!
+# Adreno 619 / Samsung Galaxy Tab A9+ optimized:
+# - Typed item structs (ZERO per-frame string Dictionary hash lookups on ARM64!)
+# - Zero directional shadow-pass overhead on mobile (relies on soft radial shadow_blob!)
+# - Vertex-lit zero-discard cloud shader (100% Hardware Early-Z / LRZ enabled!)
+# - O(1) CPU camera-clearance protection for nearby clouds (zero shader discard!)
+# - Tight mobile culling window & ultra-lean MultiMeshes!
+
+class CloudItem extends RefCounted:
+	var node: Node3D
+	var base_pos: Vector3
+	var progress: float
+	var lateral: float
+	var altitude: float
+	var radius: float
+	var is_boost: bool
+	var bounce_t: float
+	var orig_scale: Vector3
+	var phase: float
+
+class RingItem extends RefCounted:
+	var node: Node3D
+	var portal_mat: ShaderMaterial
+	var pos: Vector3
+	var base_pos: Vector3
+	var progress: float
+	var lateral: float
+	var altitude: float
+	var radius: float
+	var is_rainbow: bool
+	var passed_player: bool
+	var passed_ai: bool
+	var pulse_t: float
+	var phase: float
+
+class StarItem extends RefCounted:
+	var node: Node3D
+	var base_pos: Vector3
+	var progress: float
+	var lateral: float
+	var altitude: float
+	var collected: bool
+	var phase: float
+
+class BobItem extends RefCounted:
+	var node: Node3D
+	var base_pos: Vector3
+	var progress: float
+	var phase: float
+	var amp: float
+	var spin: float
 
 var curve: Curve3D = Curve3D.new()
 var track_length: float = 1400.0
 var course_id: int = 0
 
-var clouds: Array[Dictionary] = []
-var rings: Array[Dictionary] = []
-var stars: Array[Dictionary] = []
-var _bobbing_props: Array[Dictionary] = []
+var clouds: Array[CloudItem] = []
+var rings: Array[RingItem] = []
+var stars: Array[StarItem] = []
+var _bobbing_props: Array[BobItem] = []
+var _sky_rainbows: Array[Array] = []  # [Node3D, progress_float]
 
 var finish_arch_node: Node3D
 var podium_stand_node: Node3D
@@ -53,7 +97,6 @@ var _cloud_stylized_shader: Shader
 var _sky_storybook_shader: Shader
 
 var _cloud_mat_normal: ShaderMaterial
-var _cloud_mat_podium: ShaderMaterial
 var _cloud_mat_boost: ShaderMaterial
 var _cached_puff_mesh: Mesh
 var _cached_star_mesh: Mesh
@@ -82,14 +125,6 @@ func _ready() -> void:
 
 	_cloud_mat_normal = ShaderMaterial.new()
 	_cloud_mat_normal.shader = _cloud_stylized_shader
-	_cloud_mat_normal.set_shader_parameter("cam_fade_near", 3.2)
-	_cloud_mat_normal.set_shader_parameter("cam_fade_far", 7.4)
-
-	# Close-up hero cloud material for start/finish islands & award podium (never dithers at podium cam range!)
-	_cloud_mat_podium = ShaderMaterial.new()
-	_cloud_mat_podium.shader = _cloud_stylized_shader
-	_cloud_mat_podium.set_shader_parameter("cam_fade_near", 0.8)
-	_cloud_mat_podium.set_shader_parameter("cam_fade_far", 1.8)
 
 	_cloud_mat_boost = ShaderMaterial.new()
 	_cloud_mat_boost.shader = _cloud_stylized_shader
@@ -98,8 +133,6 @@ func _ready() -> void:
 	_cloud_mat_boost.set_shader_parameter("shadow_color", Color(0.92, 0.48, 0.36))
 	_cloud_mat_boost.set_shader_parameter("rim_color", Color(1.00, 0.97, 0.76))
 	_cloud_mat_boost.set_shader_parameter("rim_strength", 0.44)
-	_cloud_mat_boost.set_shader_parameter("cam_fade_near", 3.4)
-	_cloud_mat_boost.set_shader_parameter("cam_fade_far", 7.8)
 
 	_cached_puff_mesh = _extract_first_mesh(_scn_cloud_puff)
 	_cached_star_mesh = _extract_first_mesh(_scn_sky_star)
@@ -117,15 +150,18 @@ func _ready() -> void:
 
 
 func _setup_lighting_and_sky() -> void:
-	# Primary sunlit key directional light
+	var is_mob := GameData.is_mobile_device()
+
+	# Primary sunlit key directional light (shadows disabled on mobile: soft radial shadow_blob replaces entire shadow pass!)
 	_sun_light = DirectionalLight3D.new()
 	_sun_light.rotation_degrees = Vector3(-42.0, 28.0, 0.0)
-	_sun_light.shadow_enabled = true
-	_sun_light.directional_shadow_max_distance = 36.0 if GameData.is_mobile_device() else 90.0
-	_sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if GameData.is_mobile_device() else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	_sun_light.shadow_enabled = not is_mob
+	if not is_mob:
+		_sun_light.directional_shadow_max_distance = 90.0
+		_sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(_sun_light)
 
-	# Shadowless warm-pastel bounce/rim fill light -> rich Pixar 3-point lighting with zero dark muddy shadows!
+	# Shadowless warm-pastel bounce/rim fill light -> rich 3-point lighting with minimal GPU cost!
 	_fill_light = DirectionalLight3D.new()
 	_fill_light.rotation_degrees = Vector3(-24.0, -148.0, 0.0)
 	_fill_light.shadow_enabled = false
@@ -144,7 +180,7 @@ func _setup_lighting_and_sky() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 0.96
 	env.tonemap_white = 1.18
-	env.glow_enabled = not GameData.is_mobile_device()
+	env.glow_enabled = not is_mob
 	env.glow_intensity = 0.24
 	env.glow_bloom = 0.12
 	env.glow_hdr_threshold = 1.05
@@ -186,7 +222,6 @@ func apply_sky_theme(cid: int) -> void:
 		_sun_light.rotation_degrees = Vector3(-40.0, 26.0, 0.0)
 		_fill_light.rotation_degrees = Vector3(-24.0, -150.0, 0.0)
 
-	# Sun direction pointing TOWARD the sun in world space
 	var sun_to_sky := (_sun_light.global_transform.basis.z).normalized()
 
 	_sky_mat.set_shader_parameter("sky_top", cfg["sky_top"])
@@ -214,15 +249,13 @@ func apply_sky_theme(cid: int) -> void:
 	_fill_light.light_color = cfg["fill_color"]
 	_fill_light.light_energy = float(cfg["fill_energy"]) * amb_mul
 
-	# Dynamically theme all plush stylized clouds to match the course atmosphere!
-	for cm in [_cloud_mat_normal, _cloud_mat_podium]:
-		cm.set_shader_parameter("top_color", cfg["cloud_top"])
-		cm.set_shader_parameter("mid_color", cfg["cloud_mid"])
-		cm.set_shader_parameter("shadow_color", cfg["cloud_shadow"])
-		cm.set_shader_parameter("rim_color", cfg["cloud_rim"])
-		cm.set_shader_parameter("fog_color", cfg["fog_color"])
-		cm.set_shader_parameter("sun_dir", sun_to_sky)
-		cm.set_shader_parameter("rim_strength", 0.36 if cid != 2 else 0.44)
+	_cloud_mat_normal.set_shader_parameter("top_color", cfg["cloud_top"])
+	_cloud_mat_normal.set_shader_parameter("mid_color", cfg["cloud_mid"])
+	_cloud_mat_normal.set_shader_parameter("shadow_color", cfg["cloud_shadow"])
+	_cloud_mat_normal.set_shader_parameter("rim_color", cfg["cloud_rim"])
+	_cloud_mat_normal.set_shader_parameter("fog_color", cfg["fog_color"])
+	_cloud_mat_normal.set_shader_parameter("sun_dir", sun_to_sky)
+	_cloud_mat_normal.set_shader_parameter("rim_strength", 0.36 if cid != 2 else 0.44)
 	_cloud_mat_boost.set_shader_parameter("fog_color", cfg["fog_color"])
 	_cloud_mat_boost.set_shader_parameter("sun_dir", sun_to_sky)
 
@@ -234,13 +267,12 @@ func apply_sky_theme(cid: int) -> void:
 
 
 func _apply_cloud_shader(node: Node, is_boost: bool = false) -> void:
-	"""Apply plush stylized cloud shader to cloud body surfaces while keeping metallic gold chevrons intact."""
+	"""Apply ultra-fast vertex-lit stylized cloud shader to cloud surfaces."""
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		if not is_boost:
 			mi.material_override = _cloud_mat_normal
 		elif mi.mesh:
-			# On cloud_boost.glb, surface 0 is the cloud body (WorldPalMat); gold/glow surfaces stay metallic!
 			for s_idx in range(mi.mesh.get_surface_count()):
 				var sm := mi.mesh.surface_get_material(s_idx)
 				if sm != null and (sm.resource_name.contains("WorldPal") or s_idx == 0):
@@ -249,11 +281,24 @@ func _apply_cloud_shader(node: Node, is_boost: bool = false) -> void:
 		_apply_cloud_shader(c, is_boost)
 
 
+func _apply_podium_cloud_shader(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh:
+			for s_idx in range(mi.mesh.get_surface_count()):
+				var sm := mi.mesh.surface_get_material(s_idx)
+				if sm != null and sm.resource_name.contains("WorldPal"):
+					mi.set_surface_override_material(s_idx, _cloud_mat_normal)
+	for c in node.get_children():
+		_apply_podium_cloud_shader(c)
+
+
 func clear_course() -> void:
 	clouds.clear()
 	rings.clear()
 	stars.clear()
 	_bobbing_props.clear()
+	_sky_rainbows.clear()
 	finish_arch_node = null
 	podium_stand_node = null
 	start_cloud_node = null
@@ -349,7 +394,7 @@ func _spawn_start_and_finish() -> void:
 	start_cloud_node.position = track_to_world(8.0, 0.0, -1.2)
 	start_cloud_node.basis = track_basis(8.0)
 	start_cloud_node.scale = Vector3(1.15, 1.0, 1.15)
-	_apply_podium_cloud_shader(start_cloud_node)
+	_apply_cloud_shader(start_cloud_node, false)
 	_disable_shadows_recursive(start_cloud_node)
 	_track_root.add_child(start_cloud_node)
 
@@ -358,7 +403,7 @@ func _spawn_start_and_finish() -> void:
 	finish_cloud_node.position = track_to_world(fin_d + 16.0, 0.0, -1.2)
 	finish_cloud_node.basis = track_basis(fin_d)
 	finish_cloud_node.scale = Vector3(1.75, 1.1, 1.75)
-	_apply_podium_cloud_shader(finish_cloud_node)
+	_apply_cloud_shader(finish_cloud_node, false)
 	_disable_shadows_recursive(finish_cloud_node)
 	_track_root.add_child(finish_cloud_node)
 
@@ -379,19 +424,6 @@ func _spawn_start_and_finish() -> void:
 	_track_root.add_child(podium_stand_node)
 
 
-func _apply_podium_cloud_shader(node: Node) -> void:
-	"""Give start/finish/podium cloud surfaces plush non-clipping shading with zero close-up dither!"""
-	if node is MeshInstance3D:
-		var mi := node as MeshInstance3D
-		if mi.mesh:
-			for s_idx in range(mi.mesh.get_surface_count()):
-				var sm := mi.mesh.surface_get_material(s_idx)
-				if sm != null and sm.resource_name.contains("WorldPal"):
-					mi.set_surface_override_material(s_idx, _cloud_mat_podium)
-	for c in node.get_children():
-		_apply_podium_cloud_shader(c)
-
-
 func _populate_clouds_rings_and_stars(cid: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4201 + cid * 777
@@ -400,11 +432,9 @@ func _populate_clouds_rings_and_stars(cid: int) -> void:
 	var d := 52.0
 	var step_idx := 0
 
-	# Course-specific pacing flavor!
-	var boost_mod := 4 if cid == 2 else 5  # Starlight Express has extra golden Turbo Clouds!
-	var rb_mod := 4 if cid == 1 else 5     # Rainbow Evening has extra Rainbow Super-Rings!
+	var boost_mod := 4 if cid == 2 else 5
+	var rb_mod := 4 if cid == 1 else 5
 
-	# 1. Stepping-stone Cloud Chain + sparkling Golden Star arcs!
 	while d < finish_d:
 		var is_boost := (step_idx > 1 and step_idx % boost_mod == 2)
 		var wave_lat := sin(float(step_idx) * 0.85 + float(cid) * 1.3) * 6.0
@@ -425,7 +455,6 @@ func _populate_clouds_rings_and_stars(cid: int) -> void:
 		d += 39.0 if not is_boost else 47.0
 		step_idx += 1
 
-	# 2. Speed Rings in exhilarating combo chains & arcs!
 	var rd := 76.0
 	var r_idx := 0
 	while rd < finish_d - 24.0:
@@ -445,7 +474,6 @@ func _populate_clouds_rings_and_stars(cid: int) -> void:
 			rd += 44.0
 		r_idx += 1
 
-	# Grand Finale 3-ring sprint straight into the Finish Arch!
 	var fin_line := track_length - 28.0
 	_add_ring(fin_line - 92.0, -2.5, 2.8, false)
 	_add_ring(fin_line - 64.0,  2.5, 3.4, false)
@@ -461,18 +489,19 @@ func _add_cloud(dist: float, lateral: float, altitude: float, sc: float, is_boos
 	_apply_cloud_shader(inst, is_boost)
 	_disable_shadows_recursive(inst)
 	_track_root.add_child(inst)
-	clouds.append({
-		"node": inst,
-		"base_pos": wpos,
-		"progress": dist,
-		"lateral": lateral,
-		"altitude": altitude,
-		"radius": 4.7 * sc,
-		"is_boost": is_boost,
-		"bounce_t": 0.0,
-		"orig_scale": Vector3(sc, sc, sc),
-		"phase": dist * 0.07,
-	})
+
+	var item := CloudItem.new()
+	item.node = inst
+	item.base_pos = wpos
+	item.progress = dist
+	item.lateral = lateral
+	item.altitude = altitude
+	item.radius = 4.7 * sc
+	item.is_boost = is_boost
+	item.bounce_t = 0.0
+	item.orig_scale = Vector3(sc, sc, sc)
+	item.phase = dist * 0.07
+	clouds.append(item)
 
 
 func _add_ring(dist: float, lateral: float, altitude: float, is_rainbow: bool) -> void:
@@ -499,21 +528,21 @@ func _add_ring(dist: float, lateral: float, altitude: float, is_rainbow: bool) -
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	inst.add_child(disc)
 
-	rings.append({
-		"node": inst,
-		"portal_mat": pmat,
-		"pos": wpos,
-		"base_pos": wpos,
-		"progress": dist,
-		"lateral": lateral,
-		"altitude": altitude,
-		"radius": 4.5 if is_rainbow else 4.0,
-		"is_rainbow": is_rainbow,
-		"passed_player": false,
-		"passed_ai": false,
-		"pulse_t": 0.0,
-		"phase": dist * 0.09,
-	})
+	var item := RingItem.new()
+	item.node = inst
+	item.portal_mat = pmat
+	item.pos = wpos
+	item.base_pos = wpos
+	item.progress = dist
+	item.lateral = lateral
+	item.altitude = altitude
+	item.radius = 4.5 if is_rainbow else 4.0
+	item.is_rainbow = is_rainbow
+	item.passed_player = false
+	item.passed_ai = false
+	item.pulse_t = 0.0
+	item.phase = dist * 0.09
+	rings.append(item)
 
 
 func _add_star_pickup(dist: float, lateral: float, altitude: float) -> void:
@@ -523,15 +552,16 @@ func _add_star_pickup(dist: float, lateral: float, altitude: float) -> void:
 	inst.scale = Vector3(1.18, 1.18, 1.18)
 	_disable_shadows_recursive(inst)
 	_track_root.add_child(inst)
-	stars.append({
-		"node": inst,
-		"base_pos": wpos,
-		"progress": dist,
-		"lateral": lateral,
-		"altitude": altitude,
-		"collected": false,
-		"phase": dist * 0.13,
-	})
+
+	var item := StarItem.new()
+	item.node = inst
+	item.base_pos = wpos
+	item.progress = dist
+	item.lateral = lateral
+	item.altitude = altitude
+	item.collected = false
+	item.phase = dist * 0.13
+	stars.append(item)
 
 
 func _disable_shadows_recursive(node: Node) -> void:
@@ -559,7 +589,6 @@ func _find_mesh_recursive(node: Node) -> Mesh:
 
 
 func _is_clear_of_corridor(world_pos: Vector3, min_clearance: float) -> bool:
-	"""Guarantees parallax clouds NEVER intrude into curved bends of the racing corridor!"""
 	var closest := curve.get_closest_point(world_pos)
 	var dx := world_pos.x - closest.x
 	var dz := world_pos.z - closest.z
@@ -570,7 +599,7 @@ func _is_clear_of_corridor(world_pos: Vector3, min_clearance: float) -> bool:
 func _spawn_parallax_clouds(cid: int) -> void:
 	if not _cached_puff_mesh:
 		return
-	var target_count := 155 if GameData.is_mobile_device() else 210
+	var target_count := 108 if GameData.is_mobile_device() else 190
 	var transforms: Array[Transform3D] = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9001 + cid * 313
@@ -606,10 +635,8 @@ func _spawn_parallax_clouds(cid: int) -> void:
 
 
 func _spawn_sky_landmarks(cid: int) -> void:
-	"""100% Blender scenic landmarks: Wolkenkasteel, teardrop hot-air balloons, Sky Rainbows, Crescent Moon & 3D Stars!"""
 	var cfg: Dictionary = GameData.COURSES[cid]
 
-	# 1. Dreamy Fairytale Wolkenkasteel perched heroically near the finish skyline!
 	var castle := _scn_cloud_castle.instantiate() as Node3D
 	var c_side := -1.0 if cid == 1 else 1.0
 	castle.position = track_to_world(track_length * 0.80, 88.0 * c_side, 30.0)
@@ -618,7 +645,6 @@ func _spawn_sky_landmarks(cid: int) -> void:
 	_disable_shadows_recursive(castle)
 	_decor_root.add_child(castle)
 
-	# 2. Charming bobbing pastel fairy Hot-Air Balloons flanking the flight corridor
 	var balloon_spots := [
 		[0.14,  30.0, 12.0, 1.75],
 		[0.32, -34.0, 16.0, 1.95],
@@ -635,9 +661,15 @@ func _spawn_sky_landmarks(cid: int) -> void:
 		bal.scale = Vector3(float(bs[3]), float(bs[3]), float(bs[3]))
 		_disable_shadows_recursive(bal)
 		_decor_root.add_child(bal)
-		_bobbing_props.append({"node": bal, "base_pos": b_pos, "phase": float(bi) * 1.35, "amp": 1.6, "spin": 0.25})
+		var bp := BobItem.new()
+		bp.node = bal
+		bp.base_pos = b_pos
+		bp.progress = b_d
+		bp.phase = float(bi) * 1.35
+		bp.amp = 1.6
+		bp.spin = 0.25
+		_bobbing_props.append(bp)
 
-	# 3. Course-specific Sky Spectacle
 	if bool(cfg["starry"]):
 		var moon := _scn_crescent_moon.instantiate() as Node3D
 		moon.position = track_to_world(track_length * 0.62, -130.0, 115.0)
@@ -647,7 +679,7 @@ func _spawn_sky_landmarks(cid: int) -> void:
 		_decor_root.add_child(moon)
 
 		if _cached_star_mesh:
-			var count := 120 if GameData.is_mobile_device() else 160
+			var count := 88 if GameData.is_mobile_device() else 140
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.mesh = _cached_star_mesh
@@ -676,113 +708,128 @@ func _spawn_sky_landmarks(cid: int) -> void:
 			rb.scale = Vector3(1.14, 1.14, 1.14)
 			_disable_shadows_recursive(rb)
 			_decor_root.add_child(rb)
+			_sky_rainbows.append([rb, d_rb])
 
 
 func animate_cloud_bounce(idx: int) -> void:
 	if idx >= 0 and idx < clouds.size():
-		clouds[idx]["bounce_t"] = 1.0
+		clouds[idx].bounce_t = 1.0
 
 
 func trigger_ring_flash(idx: int, is_player: bool) -> void:
 	if idx < 0 or idx >= rings.size():
 		return
-	var r: Dictionary = rings[idx]
+	var r := rings[idx]
 	if is_player:
-		r["passed_player"] = true
+		r.passed_player = true
 	else:
-		r["passed_ai"] = true
-	r["pulse_t"] = 1.0
+		r.passed_ai = true
+	r.pulse_t = 1.0
 
 
 func collect_star(idx: int) -> void:
 	if idx < 0 or idx >= stars.size():
 		return
-	var s: Dictionary = stars[idx]
-	s["collected"] = true
-	(s["node"] as Node3D).visible = false
+	var s := stars[idx]
+	s.collected = true
+	s.node.visible = false
 
 
 func reset_collectibles_and_rings() -> void:
 	for r in rings:
-		r["passed_player"] = false
-		r["passed_ai"] = false
-		r["pulse_t"] = 0.0
-		var pmat: ShaderMaterial = r["portal_mat"]
-		if pmat:
-			pmat.set_shader_parameter("pulse_boost", 0.0)
+		r.passed_player = false
+		r.passed_ai = false
+		r.pulse_t = 0.0
+		if r.portal_mat:
+			r.portal_mat.set_shader_parameter("pulse_boost", 0.0)
 	for s in stars:
-		s["collected"] = false
-		var snode: Node3D = s["node"]
-		snode.position = s["base_pos"]
-		snode.scale = Vector3(1.18, 1.18, 1.18)
-		snode.visible = true
+		s.collected = false
+		s.node.position = s.base_pos
+		s.node.scale = Vector3(1.18, 1.18, 1.18)
+		s.node.visible = true
 	if podium_stand_node:
 		podium_stand_node.visible = false
 
 
-func update_animations(delta: float, elapsed: float, focus_progress: float = 0.0, cull_enabled: bool = false) -> void:
-	var min_vis := focus_progress - 42.0
-	var max_vis := focus_progress + 340.0
+func update_animations(delta: float, elapsed: float, focus_progress: float = 0.0, cull_enabled: bool = false, cam_pos: Vector3 = Vector3.INF) -> void:
+	var is_mob := GameData.is_mobile_device()
+	var min_vis := focus_progress - (24.0 if is_mob else 38.0)
+	var max_vis := focus_progress + (255.0 if is_mob else 330.0)
+	var max_star_vis := focus_progress + (175.0 if is_mob else 235.0)
+	var check_cam := cam_pos.x < 1e20
 
 	for c in clouds:
-		var prog := float(c["progress"])
-		var node: Node3D = c["node"]
-		var in_win := (not cull_enabled) or (prog >= min_vis and prog <= max_vis)
-		if node.visible != in_win:
-			node.visible = in_win
+		var in_win := (not cull_enabled) or (c.progress >= min_vis and c.progress <= max_vis)
+		# Zero-discard CPU camera clearance: if a passed/nearby cloud is right in the camera lens, hide cleanly!
+		if in_win and check_cam and absf(c.progress - focus_progress) < 16.0:
+			var cam_d2 := cam_pos.distance_squared_to(c.base_pos)
+			if cam_d2 < (c.radius * c.radius * 1.45):
+				in_win = false
+		if c.node.visible != in_win:
+			c.node.visible = in_win
 		if not in_win:
 			continue
-		var base_p: Vector3 = c["base_pos"]
-		var orig_s: Vector3 = c["orig_scale"]
-		var bob := sin(elapsed * 1.65 + float(c["phase"])) * 0.24
-		var bt := float(c["bounce_t"])
-		if bt > 0.0:
-			bt = maxf(0.0, bt - delta * 2.8)
-			c["bounce_t"] = bt
+		var bob := sin(elapsed * 1.65 + c.phase) * 0.24
+		if c.bounce_t > 0.0:
+			c.bounce_t = maxf(0.0, c.bounce_t - delta * 2.8)
+			var bt := c.bounce_t
 			var spring := sin(bt * PI * 2.5) * bt
-			node.scale = Vector3(orig_s.x * (1.0 + 0.24 * spring), orig_s.y * (1.0 - 0.34 * spring), orig_s.z * (1.0 + 0.24 * spring))
-			node.position = base_p + Vector3(0.0, bob - 0.65 * bt * (1.0 - bt) * 4.0, 0.0)
+			c.node.scale = Vector3(c.orig_scale.x * (1.0 + 0.24 * spring), c.orig_scale.y * (1.0 - 0.34 * spring), c.orig_scale.z * (1.0 + 0.24 * spring))
+			c.node.position = Vector3(c.base_pos.x, c.base_pos.y + bob - 0.65 * bt * (1.0 - bt) * 4.0, c.base_pos.z)
 		else:
-			node.position = base_p + Vector3(0.0, bob, 0.0)
+			c.node.position = Vector3(c.base_pos.x, c.base_pos.y + bob, c.base_pos.z)
 
 	for r in rings:
-		var prog := float(r["progress"])
-		var rnode: Node3D = r["node"]
-		var in_win := (not cull_enabled) or (prog >= min_vis and prog <= max_vis)
-		if rnode.visible != in_win:
-			rnode.visible = in_win
+		var in_win := (not cull_enabled) or (r.progress >= min_vis and r.progress <= max_vis)
+		if r.node.visible != in_win:
+			r.node.visible = in_win
 		if not in_win:
 			continue
-		# Gentle magical hovering breath on speed rings
-		var rbase: Vector3 = r["base_pos"]
-		rnode.position = rbase + Vector3(0.0, sin(elapsed * 1.8 + float(r["phase"])) * 0.16, 0.0)
-		var pt := float(r["pulse_t"])
-		if pt > 0.0:
-			pt = maxf(0.0, pt - delta * 2.2)
-			r["pulse_t"] = pt
-			var base_s := 1.08 if bool(r["is_rainbow"]) else 1.05
-			var s_pop := base_s * (1.0 + 0.24 * sin(pt * PI))
-			rnode.scale = Vector3(s_pop, s_pop, s_pop)
-			var pmat: ShaderMaterial = r["portal_mat"]
-			if pmat:
-				pmat.set_shader_parameter("pulse_boost", pt)
+		r.node.position = Vector3(r.base_pos.x, r.base_pos.y + sin(elapsed * 1.8 + r.phase) * 0.16, r.base_pos.z)
+		if r.pulse_t > 0.0:
+			r.pulse_t = maxf(0.0, r.pulse_t - delta * 2.2)
+			var base_s := 1.08 if r.is_rainbow else 1.05
+			var s_pop := base_s * (1.0 + 0.24 * sin(r.pulse_t * PI))
+			r.node.scale = Vector3(s_pop, s_pop, s_pop)
+			if r.portal_mat:
+				r.portal_mat.set_shader_parameter("pulse_boost", r.pulse_t)
 
 	for s in stars:
-		var snode: Node3D = s["node"]
-		if bool(s["collected"]):
-			if snode.visible:
-				snode.visible = false
+		if s.collected:
+			if s.node.visible:
+				s.node.visible = false
 			continue
-		var prog := float(s["progress"])
-		var in_win := (not cull_enabled) or (prog >= min_vis and prog <= focus_progress + 240.0)
-		if snode.visible != in_win:
-			snode.visible = in_win
+		var in_win := (not cull_enabled) or (s.progress >= min_vis and s.progress <= max_star_vis)
+		if s.node.visible != in_win:
+			s.node.visible = in_win
 		if not in_win:
 			continue
-		snode.rotation.y = elapsed * 2.8 + float(s["phase"])
-		snode.position.y = (s["base_pos"] as Vector3).y + sin(elapsed * 3.1 + float(s["phase"])) * 0.35
+		s.node.rotation.y = elapsed * 2.8 + s.phase
+		s.node.position.y = s.base_pos.y + sin(elapsed * 3.1 + s.phase) * 0.35
 
 	for bp in _bobbing_props:
-		var bnode: Node3D = bp["node"]
-		bnode.position.y = (bp["base_pos"] as Vector3).y + sin(elapsed * 0.9 + float(bp["phase"])) * float(bp["amp"])
-		bnode.rotation.y += delta * float(bp["spin"])
+		var bp_vis := (not cull_enabled) or (bp.progress >= focus_progress - 75.0 and bp.progress <= focus_progress + 420.0)
+		if bp.node.visible != bp_vis:
+			bp.node.visible = bp_vis
+		if not bp_vis:
+			continue
+		bp.node.position.y = bp.base_pos.y + sin(elapsed * 0.9 + bp.phase) * bp.amp
+		bp.node.rotation.y += delta * bp.spin
+
+	# Distance-cull distant start/finish structures & giant sky rainbows during mid-race!
+	if cull_enabled:
+		if start_cloud_node:
+			var sc_vis := focus_progress < 130.0
+			if start_cloud_node.visible != sc_vis:
+				start_cloud_node.visible = sc_vis
+		var fin_vis := focus_progress > track_length - 440.0
+		if finish_cloud_node and finish_cloud_node.visible != fin_vis:
+			finish_cloud_node.visible = fin_vis
+		if finish_arch_node and finish_arch_node.visible != fin_vis:
+			finish_arch_node.visible = fin_vis
+		for sr in _sky_rainbows:
+			var sr_node: Node3D = sr[0]
+			var sr_prog: float = sr[1]
+			var sr_vis := sr_prog >= focus_progress - 120.0 and sr_prog <= focus_progress + 680.0
+			if sr_node.visible != sr_vis:
+				sr_node.visible = sr_vis

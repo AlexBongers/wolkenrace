@@ -44,10 +44,9 @@ class StickRingVisual extends Control:
 	func _draw() -> void:
 		var c := size * 0.5
 		var r := minf(c.x, c.y) - 4.0
-		# Soft translucent frosted base
 		draw_circle(c, r, Color(0.10, 0.20, 0.44, 0.22 if active_drag else 0.14))
-		draw_arc(c, r, 0.0, TAU, 48, Color(1.0, 1.0, 1.0, 0.86 if active_drag else 0.66), 3.5, true)
-		draw_arc(c, r - 9.0, 0.0, TAU, 36, Color(0.68, 0.92, 1.0, 0.34 if active_drag else 0.20), 1.8, true)
+		draw_arc(c, r, 0.0, TAU, 32, Color(1.0, 1.0, 1.0, 0.86 if active_drag else 0.66), 3.5, true)
+		draw_arc(c, r - 9.0, 0.0, TAU, 24, Color(0.68, 0.92, 1.0, 0.34 if active_drag else 0.20), 1.8, true)
 
 		# Subtle directional chevron dots
 		var dirs: Array[Vector2] = [Vector2.LEFT, Vector2.RIGHT]
@@ -66,23 +65,18 @@ class StickRingVisual extends Control:
 
 class BoostChargeRing extends Control:
 	var charge: float = 1.0
-	var pulse: float = 0.0
 
 	func _draw() -> void:
 		var c := size * 0.5
 		var r := minf(c.x, c.y) - 5.0
-		# Background track arc
-		draw_arc(c, r, 0.0, TAU, 48, Color(0.10, 0.16, 0.36, 0.42), 7.0, true)
-		# Filled golden/aqua radial charge arc starting from 12 o'clock!
+		draw_arc(c, r, 0.0, TAU, 32, Color(0.10, 0.16, 0.36, 0.42), 7.0, true)
 		var frac := clampf(charge, 0.0, 1.0)
 		if frac > 0.01:
 			var ready := frac >= 0.25
 			var arc_col := Color(1.0, 0.92, 0.34, 0.98) if ready else Color(0.64, 0.78, 0.96, 0.80)
-			draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * frac, 48, arc_col, 7.5, true)
-		# Gentle outer shimmer halo when boost is fully charged!
+			draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * frac, 32, arc_col, 7.5, true)
 		if frac >= 0.98:
-			var glow_a := 0.22 + 0.18 * sin(pulse * 5.0)
-			draw_arc(c, r + 5.0, 0.0, TAU, 40, Color(1.0, 0.96, 0.52, glow_a), 3.0, true)
+			draw_arc(c, r + 5.0, 0.0, TAU, 28, Color(1.0, 0.96, 0.52, 0.32), 3.0, true)
 
 
 func _ready() -> void:
@@ -218,6 +212,7 @@ func _build_ui() -> void:
 
 	_boost_ring = BoostChargeRing.new()
 	_boost_ring.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_boost_ring.pivot_offset = Vector2(82, 82)
 	_boost_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boost_btn.add_child(_boost_ring)
 
@@ -225,12 +220,13 @@ func _build_ui() -> void:
 func _process(delta: float) -> void:
 	if not _root or not _root.visible:
 		return
-	if _boost_charge >= 0.98:
+	# Zero-redraw GPU-transform pulse when boost is full (eliminates per-frame 2D draw_arc CPU work!)
+	if _boost_charge >= 0.98 and _boost_ring:
 		_pulse_t += delta
-		var br := _boost_ring as BoostChargeRing
-		if br:
-			br.pulse = _pulse_t
-			br.queue_redraw()
+		var sc := 1.0 + 0.024 * sin(_pulse_t * 5.0)
+		_boost_ring.scale = Vector2(sc, sc)
+	elif _boost_ring and _boost_ring.scale != Vector2.ONE:
+		_boost_ring.scale = Vector2.ONE
 
 
 func set_simple_mode(simple: bool) -> void:
@@ -256,12 +252,11 @@ func set_gameplay_visible(active: bool) -> void:
 
 func set_boost_charge(charge_01: float) -> void:
 	var c := clampf(charge_01, 0.0, 1.0)
-	if absf(c - _boost_charge) > 0.008 and _boost_ring is BoostChargeRing:
+	var crossed_full := (c >= 0.98) != (_boost_charge >= 0.98)
+	if (absf(c - _boost_charge) > 0.018 or crossed_full) and _boost_ring is BoostChargeRing:
 		_boost_charge = c
 		(_boost_ring as BoostChargeRing).charge = c
 		_boost_ring.queue_redraw()
-	else:
-		_boost_charge = c
 	if not _boost_panel:
 		return
 	var ready := c >= 0.25

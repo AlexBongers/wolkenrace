@@ -198,7 +198,7 @@ def create_curve_tube(
 def create_sculpted_head(face_mat, outfit_mat, center_z: float = 1.35):
     """Adorable Pixar/Nintendo stylized fairy head: fuller apple cheeks, softer rounder chin & petite nose."""
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=34, v_segments=24, radius=0.240)
+    bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=16, radius=0.240)
     uv_layer = bm.loops.layers.uv.new("UVMap")
 
     for v in bm.verts:
@@ -255,7 +255,7 @@ def create_sculpted_head(face_mat, outfit_mat, center_z: float = 1.35):
 def _loft_body_rings(name: str, rings_spec: list, mat, atlas_col: int, sweetheart_top: bool = False):
     bm = bmesh.new()
     uv_layer = bm.loops.layers.uv.new("UVMap")
-    segs = 20
+    segs = 14
     rings = []
     n_r = len(rings_spec)
     u_lo = (atlas_col + 0.14) / 8.0
@@ -300,7 +300,7 @@ def _loft_body_rings(name: str, rings_spec: list, mat, atlas_col: int, sweethear
 def create_sculpted_petal(name: str, length: float, max_width: float, flare_angle_deg: float, curl_out: float, mat, atlas_col: int, waist_r: float, waist_z: float, azim_rad: float):
     bm = bmesh.new()
     uv_layer = bm.loops.layers.uv.new("UVMap")
-    rows, cols = 6, 4
+    rows, cols = 4, 3
     flare = math.radians(flare_angle_deg)
     u_lo = (atlas_col + 0.10) / 8.0
     u_hi = (atlas_col + 0.90) / 8.0
@@ -381,41 +381,41 @@ def create_body_and_gown(outfit_mat, skin_mat, gold_mat, gem_mat, is_star: bool)
     # Puff sleeves
     for idx_s, sx in enumerate((-1.0, 1.0)):
         scol = 6 if is_star else (2 if idx_s == 0 else 6)
-        sl = create_uv_sphere(f"PuffSleeve_{sx}", radius=0.078, segments=14, rings=10, scale=(1.08, 0.92, 0.86), location=(0.168 * sx, 0.002, 0.962), rotation=(0.0, math.radians(18 * sx), 0.0), mat=outfit_mat)
+        sl = create_uv_sphere(f"PuffSleeve_{sx}", radius=0.078, segments=10, rings=7, scale=(1.08, 0.92, 0.86), location=(0.168 * sx, 0.002, 0.962), rotation=(0.0, math.radians(18 * sx), 0.0), mat=outfit_mat)
         parts.append(map_obj_to_atlas_col(sl, scol))
-        parts.append(create_torus(f"SleeveTrim_{sx}", major_radius=0.056, minor_radius=0.010, major_seg=14, minor_seg=6, location=(0.205 * sx, 0.006, 0.918), rotation=(0.0, math.radians(52 * sx), 0.0), mat=gold_mat))
+        parts.append(create_torus(f"SleeveTrim_{sx}", major_radius=0.056, minor_radius=0.010, major_seg=10, minor_seg=5, location=(0.205 * sx, 0.006, 0.918), rotation=(0.0, math.radians(52 * sx), 0.0), mat=gold_mat))
 
     # Sculpted 3D back waist bow + flowing ribbons
     bcol = 6 if is_star else 2
-    bk = create_uv_sphere("BowKnot", radius=0.036, segments=10, rings=8, location=(0.0, -0.105, 0.725), mat=outfit_mat)
+    bk = create_uv_sphere("BowKnot", radius=0.036, segments=8, rings=6, location=(0.0, -0.105, 0.725), mat=outfit_mat)
     parts.append(map_obj_to_atlas_col(bk, bcol))
     for sx in (-1.0, 1.0):
         parts.append(create_curve_tube(f"BowLoop_{sx}", [
             (0.015 * sx, -0.105, 0.725, 0.018), (0.085 * sx, -0.145, 0.768, 0.036),
             (0.145 * sx, -0.175, 0.745, 0.042), (0.110 * sx, -0.155, 0.690, 0.032),
             (0.018 * sx, -0.108, 0.718, 0.016),
-        ], mat=outfit_mat, ring_segs=6, curve_res=4, flatness=0.38, atlas_col=bcol))
+        ], mat=outfit_mat, ring_segs=5, curve_res=3, flatness=0.38, atlas_col=bcol))
         parts.append(create_curve_tube(f"BowTail_{sx}", [
             (0.025 * sx, -0.110, 0.712, 0.024), (0.072 * sx, -0.198, 0.638, 0.030),
             (0.118 * sx, -0.300, 0.540, 0.034), (0.108 * sx, -0.415, 0.438, 0.024),
             (0.132 * sx, -0.495, 0.368, 0.008),
-        ], mat=outfit_mat, ring_segs=6, curve_res=4, flatness=0.22, atlas_col=bcol))
+        ], mat=outfit_mat, ring_segs=5, curve_res=3, flatness=0.22, atlas_col=bcol))
 
-    # 3-Tier Sculpted Flower-Petal Skirt!
+    # 3-Tier Sculpted Flower-Petal Skirt (8 wider plush petals per tier -> lean & full!)
     parts.append(_loft_body_rings("InnerSkirt", [
         (0.72, 0.115, 0.090, 0.0), (0.60, 0.195, 0.170, 0.0),
         (0.46, 0.285, 0.265, 0.0), (0.35, 0.345, 0.330, 0.0),
     ], outfit_mat, atlas_col=5 if is_star else 1))
 
     rb_cols = [2, 3, 4, 5, 6, 7]
-    for i in range(10):
-        ang = 2.0 * math.pi * i / 10.0
+    for i in range(8):
+        ang = 2.0 * math.pi * i / 8.0
         col_l = 2 if is_star else rb_cols[i % 6]
-        parts.append(create_sculpted_petal(f"PetLow_{i}", 0.46, 0.26, 36.0, 0.068, outfit_mat, col_l, 0.112, 0.72, ang))
-    for i in range(10):
-        ang = 2.0 * math.pi * (i + 0.5) / 10.0
+        parts.append(create_sculpted_petal(f"PetLow_{i}", 0.46, 0.31, 36.0, 0.068, outfit_mat, col_l, 0.112, 0.72, ang))
+    for i in range(8):
+        ang = 2.0 * math.pi * (i + 0.5) / 8.0
         col_u = 3 if is_star else rb_cols[(i + 2) % 6]
-        parts.append(create_sculpted_petal(f"PetUp_{i}", 0.32, 0.21, 45.0, 0.082, outfit_mat, col_u, 0.120, 0.73, ang))
+        parts.append(create_sculpted_petal(f"PetUp_{i}", 0.32, 0.25, 45.0, 0.082, outfit_mat, col_u, 0.120, 0.73, ang))
         if is_star and i % 2 == 0:
             sa, ca = math.sin(ang), math.cos(ang)
             parts.append(create_star_3d(f"SkirtStar_{i}", outer_r=0.042, inner_r=0.018, thickness=0.020, location=(0.350 * sa, 0.350 * ca, 0.50), rotation=(math.radians(-22) * ca, math.radians(22) * sa, -ang), mat=gold_mat))
@@ -425,20 +425,20 @@ def create_body_and_gown(outfit_mat, skin_mat, gold_mat, gem_mat, is_star: bool)
 
 def create_limbs_and_wand(outfit_mat, skin_mat, gold_mat, gem_mat, is_star: bool):
     parts = []
-    # Graceful arms & sculpted hands (using warm matte skin_mat!)
-    parts.append(create_curve_tube("ArmL", [(-0.165, 0.005, 0.945, 0.043), (-0.232, 0.045, 0.865, 0.035), (-0.298, 0.115, 0.798, 0.029), (-0.355, 0.185, 0.755, 0.023)], mat=skin_mat, ring_segs=8, curve_res=4, atlas_col=0))
-    pl = create_uv_sphere("PalmL", radius=0.031, segments=10, rings=7, scale=(0.85, 1.25, 0.62), location=(-0.376, 0.210, 0.742), rotation=(0.0, math.radians(20), math.radians(-38)), mat=skin_mat)
+    # Graceful arms & sculpted hands
+    parts.append(create_curve_tube("ArmL", [(-0.165, 0.005, 0.945, 0.043), (-0.232, 0.045, 0.865, 0.035), (-0.298, 0.115, 0.798, 0.029), (-0.355, 0.185, 0.755, 0.023)], mat=skin_mat, ring_segs=6, curve_res=3, atlas_col=0))
+    pl = create_uv_sphere("PalmL", radius=0.031, segments=8, rings=5, scale=(0.85, 1.25, 0.62), location=(-0.376, 0.210, 0.742), rotation=(0.0, math.radians(20), math.radians(-38)), mat=skin_mat)
     parts.append(map_obj_to_atlas_col(pl, 0))
-    parts.append(create_curve_tube("FingersL", [(-0.382, 0.222, 0.742, 0.022), (-0.418, 0.258, 0.735, 0.012)], mat=skin_mat, ring_segs=6, curve_res=2, flatness=0.55, atlas_col=0))
-    parts.append(create_curve_tube("ThumbL", [(-0.360, 0.216, 0.748, 0.012), (-0.366, 0.252, 0.754, 0.007)], mat=skin_mat, ring_segs=5, curve_res=2, atlas_col=0))
+    parts.append(create_curve_tube("FingersL", [(-0.382, 0.222, 0.742, 0.022), (-0.418, 0.258, 0.735, 0.012)], mat=skin_mat, ring_segs=5, curve_res=2, flatness=0.55, atlas_col=0))
+    parts.append(create_curve_tube("ThumbL", [(-0.360, 0.216, 0.748, 0.012), (-0.366, 0.252, 0.754, 0.007)], mat=skin_mat, ring_segs=4, curve_res=2, atlas_col=0))
 
-    parts.append(create_curve_tube("ArmR", [(0.165, 0.005, 0.945, 0.043), (0.242, 0.055, 0.875, 0.035), (0.295, 0.155, 0.865, 0.029), (0.325, 0.265, 0.915, 0.023)], mat=skin_mat, ring_segs=8, curve_res=4, atlas_col=0))
-    hr = create_uv_sphere("HandR", radius=0.034, segments=10, rings=7, scale=(0.95, 1.15, 0.85), location=(0.336, 0.292, 0.930), mat=skin_mat)
+    parts.append(create_curve_tube("ArmR", [(0.165, 0.005, 0.945, 0.043), (0.242, 0.055, 0.875, 0.035), (0.295, 0.155, 0.865, 0.029), (0.325, 0.265, 0.915, 0.023)], mat=skin_mat, ring_segs=6, curve_res=3, atlas_col=0))
+    hr = create_uv_sphere("HandR", radius=0.034, segments=8, rings=5, scale=(0.95, 1.15, 0.85), location=(0.336, 0.292, 0.930), mat=skin_mat)
     parts.append(map_obj_to_atlas_col(hr, 0))
 
     # Slender flying-pose legs & ballet slippers with spiral gold ribbons!
-    parts.append(create_curve_tube("LegL", [(-0.082, -0.005, 0.62, 0.054), (-0.088, 0.005, 0.44, 0.043), (-0.092, -0.022, 0.26, 0.034), (-0.096, -0.058, 0.10, 0.024)], mat=skin_mat, ring_segs=8, curve_res=4, atlas_col=0))
-    parts.append(create_curve_tube("LegR", [(0.082, -0.005, 0.62, 0.054), (0.092, 0.068, 0.45, 0.043), (0.096, 0.015, 0.29, 0.034), (0.098, -0.062, 0.16, 0.024)], mat=skin_mat, ring_segs=8, curve_res=4, atlas_col=0))
+    parts.append(create_curve_tube("LegL", [(-0.082, -0.005, 0.62, 0.054), (-0.088, 0.005, 0.44, 0.043), (-0.092, -0.022, 0.26, 0.034), (-0.096, -0.058, 0.10, 0.024)], mat=skin_mat, ring_segs=6, curve_res=3, atlas_col=0))
+    parts.append(create_curve_tube("LegR", [(0.082, -0.005, 0.62, 0.054), (0.092, 0.068, 0.45, 0.043), (0.096, 0.015, 0.29, 0.034), (0.098, -0.062, 0.16, 0.024)], mat=skin_mat, ring_segs=6, curve_res=3, atlas_col=0))
 
     shoe_col = 7 if is_star else 2
     for tag, ankle, toe_dir in (
@@ -450,37 +450,37 @@ def create_limbs_and_wand(outfit_mat, skin_mat, gold_mat, gem_mat, is_star: bool
             (ankle.x + toe_dir.x * 0.45, ankle.y + toe_dir.y * 0.45, ankle.z + toe_dir.z * 0.45, 0.030),
             (ankle.x + toe_dir.x * 0.88, ankle.y + toe_dir.y * 0.88, ankle.z + toe_dir.z * 0.88, 0.020),
             (ankle.x + toe_dir.x * 1.10, ankle.y + toe_dir.y * 1.10, ankle.z + toe_dir.z * 1.10, 0.006),
-        ], mat=outfit_mat, ring_segs=8, curve_res=3, atlas_col=shoe_col))
+        ], mat=outfit_mat, ring_segs=6, curve_res=2, atlas_col=shoe_col))
         rib_pts = []
-        for k in range(11):
-            t = k / 10.0
-            a = t * 3.6 * math.pi
+        for k in range(9):
+            t = k / 8.0
+            a = t * 3.2 * math.pi
             r_c = 0.026 + 0.010 * t
             cz = ankle.z + 0.015 + t * 0.165
             cy = ankle.y + (0.045 * t if tag == "R" else 0.025 * t)
             rib_pts.append((ankle.x + r_c * math.cos(a), cy + r_c * math.sin(a), cz, 0.006))
-        parts.append(create_curve_tube(f"SlipRib_{tag}", rib_pts, mat=gold_mat, ring_segs=4, curve_res=2))
+        parts.append(create_curve_tube(f"SlipRib_{tag}", rib_pts, mat=gold_mat, ring_segs=4, curve_res=1))
 
     # Ornate Magic Wand!
     wand_base = Vector((0.320, 0.230, 0.820))
     wand_tip = Vector((0.405, 0.485, 1.325))
-    parts.append(create_curve_tube("WandShaft", [(wand_base.lerp(wand_tip, i / 4.0).x, wand_base.lerp(wand_tip, i / 4.0).y, wand_base.lerp(wand_tip, i / 4.0).z, 0.011 + 0.007 * (i / 4.0)) for i in range(5)], mat=gold_mat, ring_segs=6, curve_res=2))
+    parts.append(create_curve_tube("WandShaft", [(wand_base.lerp(wand_tip, i / 4.0).x, wand_base.lerp(wand_tip, i / 4.0).y, wand_base.lerp(wand_tip, i / 4.0).z, 0.011 + 0.007 * (i / 4.0)) for i in range(5)], mat=gold_mat, ring_segs=5, curve_res=1))
 
     if is_star:
         parts.append(create_star_3d("WandStar", outer_r=0.118, inner_r=0.050, thickness=0.050, location=wand_tip, rotation=(math.radians(-22), 0.0, math.radians(16)), mat=gem_mat))
-        parts.append(create_torus("WandHalo", major_radius=0.140, minor_radius=0.012, major_seg=18, minor_seg=6, location=wand_tip, rotation=(math.radians(70), math.radians(18), 0.0), mat=gold_mat))
+        parts.append(create_torus("WandHalo", major_radius=0.140, minor_radius=0.012, major_seg=14, minor_seg=5, location=wand_tip, rotation=(math.radians(70), math.radians(18), 0.0), mat=gold_mat))
         for sx in (-1.0, 1.0):
             parts.append(create_curve_tube(f"WandWing_{sx}", [
                 (wand_tip.x + 0.02 * sx, wand_tip.y - 0.02, wand_tip.z - 0.07, 0.010),
                 (wand_tip.x + 0.09 * sx, wand_tip.y - 0.03, wand_tip.z - 0.02, 0.015),
                 (wand_tip.x + 0.13 * sx, wand_tip.y - 0.05, wand_tip.z + 0.04, 0.006),
-            ], mat=gold_mat, ring_segs=4, curve_res=3, flatness=0.45))
+            ], mat=gold_mat, ring_segs=4, curve_res=2, flatness=0.45))
     else:
-        parts.append(create_uv_sphere("WandPrism", radius=0.072, segments=14, rings=10, location=wand_tip, mat=gem_mat))
+        parts.append(create_uv_sphere("WandPrism", radius=0.072, segments=10, rings=7, location=wand_tip, mat=gem_mat))
         for b in range(6):
             r_arc = 0.095 + b * 0.013
-            arc_pts = [(wand_tip.x + r_arc * math.cos(math.pi * k / 7.0) * 0.96, wand_tip.y + r_arc * math.cos(math.pi * k / 7.0) * 0.25, wand_tip.z + r_arc * math.sin(math.pi * k / 7.0) * 0.92 - 0.01, 0.0085) for k in range(8)]
-            parts.append(create_curve_tube(f"WandRB_{b}", arc_pts, mat=outfit_mat, ring_segs=5, curve_res=2, atlas_col=2 + b))
+            arc_pts = [(wand_tip.x + r_arc * math.cos(math.pi * k / 6.0) * 0.96, wand_tip.y + r_arc * math.cos(math.pi * k / 6.0) * 0.25, wand_tip.z + r_arc * math.sin(math.pi * k / 6.0) * 0.92 - 0.01, 0.0085) for k in range(7)]
+            parts.append(create_curve_tube(f"WandRB_{b}", arc_pts, mat=outfit_mat, ring_segs=4, curve_res=1, atlas_col=2 + b))
         parts.append(create_star_3d("WandTopStar", outer_r=0.048, inner_r=0.020, thickness=0.022, location=(wand_tip.x, wand_tip.y, wand_tip.z + 0.185), mat=gold_mat))
 
     return parts
@@ -494,7 +494,7 @@ def create_silky_hair_and_crown(hair_mat, outfit_mat, gold_mat, gem_mat, is_star
 
     # 1. Full, smooth voluminous crown dome hugging the skull cleanly (front hairline tucked behind curtain bangs!)
     bm_cap = bmesh.new()
-    bmesh.ops.create_uvsphere(bm_cap, u_segments=26, v_segments=18, radius=0.252)
+    bmesh.ops.create_uvsphere(bm_cap, u_segments=18, v_segments=12, radius=0.252)
     uv_cap = bm_cap.loops.layers.uv.new("UVMap")
     for v in bm_cap.verts:
         vx, vy, vz = v.co.x * 1.07, v.co.y * 1.05 - 0.036, v.co.z * 1.04 + 0.044
@@ -525,7 +525,7 @@ def create_silky_hair_and_crown(hair_mat, outfit_mat, gold_mat, gem_mat, is_star
         [(-0.02, 0.185, head_z + 0.215, 0.044), ( 0.005, 0.234, head_z + 0.160, 0.034), ( 0.035, 0.230, head_z + 0.122, 0.014)],
     ]
     for i, pts in enumerate(bang_specs):
-        parts.append(create_curve_tube(f"Bang_{i}", pts, mat=hair_mat, ring_segs=8, curve_res=4, flatness=0.56))
+        parts.append(create_curve_tube(f"Bang_{i}", pts, mat=hair_mat, ring_segs=6, curve_res=3, flatness=0.56))
 
     # 3. Soft face-framing wavy side curls
     for sx in (-1.0, 1.0):
@@ -535,12 +535,12 @@ def create_silky_hair_and_crown(hair_mat, outfit_mat, gold_mat, gem_mat, is_star
             (0.248 * sx, 0.088, head_z - 0.14, 0.038),
             (0.214 * sx, 0.106, head_z - 0.27, 0.026),
             (0.232 * sx, 0.082, head_z - 0.36, 0.010),
-        ], mat=hair_mat, ring_segs=7, curve_res=4, flatness=0.68))
+        ], mat=hair_mat, ring_segs=6, curve_res=3, flatness=0.68))
 
     # 4. Seamless Lush Flowing S-Wave Princess Back Hair (starts high on crown -> ZERO cap seam!)
     bm_m = bmesh.new()
     uv_m = bm_m.loops.layers.uv.new("UVMap")
-    rows, cols = 12, 18
+    rows, cols = 8, 12
     grid_f, grid_b = [], []
     for r in range(rows + 1):
         t = r / rows  # 0 tucked smoothly inside upper crown -> 1 scalloped wavy tips
@@ -598,19 +598,19 @@ def create_silky_hair_and_crown(hair_mat, outfit_mat, gold_mat, gem_mat, is_star
             t = -0.82 + 0.41 * fi
             ang = t * math.radians(65)
             fx, fy, fz = 0.218 * math.sin(ang), 0.206 * math.cos(ang) + 0.020, head_z + 0.226 + 0.034 * math.cos(t * math.pi * 0.5)
-            parts.append(create_uv_sphere(f"FlCore_{fi}", radius=0.019, segments=8, rings=6, location=(fx, fy + 0.010, fz), mat=gold_mat))
+            parts.append(create_uv_sphere(f"FlCore_{fi}", radius=0.019, segments=6, rings=4, location=(fx, fy + 0.010, fz), mat=gold_mat))
             for pi in range(5):
                 pa = 2.0 * math.pi * pi / 5.0
-                fp = create_uv_sphere(f"FlP_{fi}_{pi}", radius=0.025, segments=8, rings=5, scale=(0.86, 0.46, 1.16), location=(fx + 0.027 * math.cos(pa) * math.cos(ang), fy + 0.008 - 0.027 * math.cos(pa) * math.sin(ang), fz + 0.027 * math.sin(pa)), rotation=(math.radians(-14), 0.0, -ang), mat=outfit_mat)
+                fp = create_uv_sphere(f"FlP_{fi}_{pi}", radius=0.025, segments=6, rings=4, scale=(0.86, 0.46, 1.16), location=(fx + 0.027 * math.cos(pa) * math.cos(ang), fy + 0.008 - 0.027 * math.cos(pa) * math.sin(ang), fz + 0.027 * math.sin(pa)), rotation=(math.radians(-14), 0.0, -ang), mat=outfit_mat)
                 parts.append(map_obj_to_atlas_col(fp, 2 + fi))
 
-        parts.append(create_uv_sphere("HairBowKnot", radius=0.036, segments=10, rings=7, location=(0.0, -0.268, head_z + 0.10), mat=gold_mat))
+        parts.append(create_uv_sphere("HairBowKnot", radius=0.036, segments=8, rings=5, location=(0.0, -0.268, head_z + 0.10), mat=gold_mat))
         for sx in (-1.0, 1.0):
             parts.append(create_curve_tube(f"HairBow_{sx}", [
                 (0.015 * sx, -0.268, head_z + 0.10, 0.018), (0.100 * sx, -0.288, head_z + 0.15, 0.040),
                 (0.152 * sx, -0.298, head_z + 0.10, 0.040), (0.095 * sx, -0.282, head_z + 0.055, 0.030),
                 (0.018 * sx, -0.268, head_z + 0.095, 0.016),
-            ], mat=outfit_mat, ring_segs=6, curve_res=3, flatness=0.36, atlas_col=2 if sx < 0 else 6))
+            ], mat=outfit_mat, ring_segs=5, curve_res=2, flatness=0.36, atlas_col=2 if sx < 0 else 6))
 
     return parts
 
@@ -622,7 +622,7 @@ def _wing_camber_y(x_abs: float, z: float) -> float:
 
 
 def _create_uv_wing_membrane(name: str, ctrl_2d: list[tuple[float, float]], side: float, thickness: float, mat):
-    smooth_raw = _catmull_closed(ctrl_2d, subs=3)
+    smooth_raw = _catmull_closed(ctrl_2d, subs=2)
     pts = [(x * side, z) for x, z in smooth_raw]
     if side < 0:
         pts.reverse()
@@ -687,8 +687,8 @@ def build_ornate_wing(side: float, pivot_loc: tuple[float, float, float], parent
     parts.extend([m_up, m_lo])
 
     for wtag, contour, rad in (("UpRim", up_curve, 0.017), ("LoRim", lo_curve, 0.015)):
-        rim_3d = [(x * side, _wing_camber_y(abs(x), z), z, rad) for x, z in contour[::2]]
-        parts.append(create_curve_tube(f"{wtag}_{tag}", rim_3d, mat=gold_mat, ring_segs=5, curve_res=2, closed=True))
+        rim_3d = [(x * side, _wing_camber_y(abs(x), z), z, rad) for x, z in contour]
+        parts.append(create_curve_tube(f"{wtag}_{tag}", rim_3d, mat=gold_mat, ring_segs=4, curve_res=1, closed=True))
 
     vein_curves = [
         [(0.04, 0.02, 0.025), (0.42, 0.32, 0.021), (0.86, 0.58, 0.019), (1.32, 0.72, 0.014)],
@@ -699,9 +699,9 @@ def build_ornate_wing(side: float, pivot_loc: tuple[float, float, float], parent
         [(0.14, -0.06, 0.019), (0.52, -0.18, 0.017), (0.82, -0.34, 0.016), (0.92, -0.44, 0.012)],
     ]
     for vi, vc in enumerate(vein_curves):
-        parts.append(create_curve_tube(f"Vein_{tag}_{vi}", [(x * side, _wing_camber_y(abs(x), z), z, r) for (x, z, r) in vc], mat=gold_mat, ring_segs=4, curve_res=3))
+        parts.append(create_curve_tube(f"Vein_{tag}_{vi}", [(x * side, _wing_camber_y(abs(x), z), z, r) for (x, z, r) in vc], mat=gold_mat, ring_segs=4, curve_res=2))
 
-    parts.append(create_uv_sphere(f"Clasp_{tag}", radius=0.055, segments=10, rings=7, scale=(0.8, 0.6, 1.3), location=(0.04 * side, -0.01, 0.0), mat=gold_mat))
+    parts.append(create_uv_sphere(f"Clasp_{tag}", radius=0.055, segments=8, rings=5, scale=(0.8, 0.6, 1.3), location=(0.04 * side, -0.01, 0.0), mat=gold_mat))
 
     if is_star:
         for si, (sx, sz, sr, sth) in enumerate((
@@ -715,9 +715,9 @@ def build_ornate_wing(side: float, pivot_loc: tuple[float, float, float], parent
             (0.64, 0.40, 0.044, 5), (0.76, -0.28, 0.048, 6), (0.66, -0.54, 0.050, 7),
         )):
             wy = _wing_camber_y(gx, gz)
-            g = create_uv_sphere(f"WGem_{tag}_{gi}", radius=gr, segments=10, rings=7, scale=(1.0, 0.72, 1.25), location=(gx * side, wy, gz), mat=outfit_mat)
+            g = create_uv_sphere(f"WGem_{tag}_{gi}", radius=gr, segments=7, rings=5, scale=(1.0, 0.72, 1.25), location=(gx * side, wy, gz), mat=outfit_mat)
             parts.append(map_obj_to_atlas_col(g, col_idx))
-            parts.append(create_torus(f"WBezel_{tag}_{gi}", major_radius=gr * 1.02, minor_radius=0.011, major_seg=12, minor_seg=5, location=(gx * side, wy, gz), rotation=(math.radians(90), 0.0, 0.0), mat=gold_mat))
+            parts.append(create_torus(f"WBezel_{tag}_{gi}", major_radius=gr * 1.02, minor_radius=0.011, major_seg=8, minor_seg=4, location=(gx * side, wy, gz), rotation=(math.radians(90), 0.0, 0.0), mat=gold_mat))
 
     join_children_to_mesh(parts, f"WingMesh{tag}", pivot=(0.0, 0.0, 0.0), parent=wing_root)
     return wing_root
@@ -728,16 +728,16 @@ def build_fairy(variant: str):
     is_star = (variant == "star")
     root = create_empty("FairyStar" if is_star else "FairyRainbow")
 
-    face_img = build_face_texture(variant, size=1024)
-    wing_img = build_wing_texture(variant, size=1024)
-    outfit_img = build_outfit_atlas(variant, size=512)
-    hair_img = build_hair_texture(variant, size=512)
+    face_img = build_face_texture(variant, size=512)
+    wing_img = build_wing_texture(variant, size=512)
+    outfit_img = build_outfit_atlas(variant, size=256)
+    hair_img = build_hair_texture(variant, size=256)
 
-    # Velvety matte skin (roughness 0.66, low specular) -> never looks plastic or cold grey!
+    # Velvety matte skin & unified silk outfit atlas -> 1 fewer draw call per fairy on mobile!
     m_face = make_textured_material(f"FaceMat_{variant}", face_img, roughness=0.66, specular=0.12)
-    m_skin = make_textured_material(f"SkinMat_{variant}", outfit_img, roughness=0.66, specular=0.12)
+    m_outfit = make_textured_material(f"OutfitMat_{variant}", outfit_img, roughness=0.56, double_sided=True, specular=0.16)
+    m_skin = m_outfit
     m_hair = make_textured_material(f"HairMat_{variant}", hair_img, roughness=0.34, specular=0.42)
-    m_outfit = make_textured_material(f"OutfitMat_{variant}", outfit_img, roughness=0.36, double_sided=True, specular=0.30)
     m_gold = make_material("FairyGold", "#FFD644", roughness=0.22, metallic=0.62, emission_hex="#FFB81C", emission_strength=0.20)
     m_gem = make_material(
         "GemStar" if is_star else "GemRB",

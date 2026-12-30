@@ -69,6 +69,12 @@ var _bench_warmup: float = 0.8
 var _bench_dts: PackedFloat32Array = PackedFloat32Array()
 var _fps_log_accum: float = 0.0
 
+# Samsung Galaxy Tab A9+ adaptive 3D resolution scaler (keeps 60 FPS rock-solid even when warm!)
+var _adaptive_dt_sum: float = 0.0
+var _adaptive_frames: int = 0
+var _adaptive_scale: float = 0.72
+var _shaders_warmed: bool = false
+
 
 static func _exp_alpha(rate: float, dt: float) -> float:
 	return 1.0 - exp(-rate * dt)
@@ -92,6 +98,20 @@ func _find_mesh_rec(node: Node) -> Mesh:
 
 
 func _ready() -> void:
+	# Parse early CLI flags first so --mobile-sim configures GameData.is_mobile_device() before node setup!
+	var user_args := OS.get_cmdline_user_args()
+	var want_bench := false
+	for arg in user_args:
+		if arg == "--mobile-sim":
+			GameData.force_mobile_profile = true
+		elif arg == "--benchmark":
+			want_bench = true
+
+	# Lock smooth 60 FPS pacing on real Android/mobile (eliminates 90 Hz judder & thermal throttling on Tab A9+!)
+	if GameData.is_mobile_device() and not want_bench:
+		Engine.max_fps = 60
+		get_viewport().scaling_3d_scale = _adaptive_scale
+
 	data.load_save()
 	_ss_out_dir = ProjectSettings.globalize_path("res://../blender/previews")
 
@@ -147,8 +167,9 @@ func _ready() -> void:
 
 	_rebuild_fairies()
 	_enter_start_screen()
+	_prewarm_mobile_shaders()
 
-	for arg in OS.get_cmdline_user_args():
+	for arg in user_args:
 		if arg == "--screenshot-test":
 			_screenshot_mode = true
 			_ss_phase = 0
@@ -168,12 +189,27 @@ func _ready() -> void:
 			_bench_warmup = 0.8
 			get_window().unresizable = true
 			get_window().size = Vector2i(1280, 720)
+			if GameData.is_mobile_device():
+				get_viewport().scaling_3d_scale = 0.72
 			audio.set_muted(true)
 			touch.set_force_preview(true)
 			hud.set_fps_visible(true)
 			_start_benchmark_course(0)
 		elif arg == "--show-fps":
 			hud.set_fps_visible(true)
+
+
+func _prewarm_mobile_shaders() -> void:
+	"""Triggers a single off-screen burst emit on startup so Adreno 619 compiles particle/FX GLSL
+	pipelines during the title screen instead of causing a mid-race hitch!"""
+	if _shaders_warmed:
+		return
+	_shaders_warmed = true
+	if not _burst_pool.is_empty():
+		var gp := _burst_pool[0]
+		gp.global_position = cam.global_position - cam.global_transform.basis.z * 20.0 + Vector3(0.0, -40.0, 0.0)
+		gp.restart()
+		gp.emitting = true
 
 
 func _notification(what: int) -> void:
@@ -194,14 +230,15 @@ func _connect_racer_signals(r: FairyRacer) -> void:
 
 
 func _init_burst_pool() -> void:
-	"""3D Blender Star Burst Pool (zero raw Godot primitives!)."""
-	var pool_sz := 4 if GameData.is_mobile_device() else 6
+	"""3D Blender Star Burst Pool (ultra-lean on mobile Adreno 619!)."""
+	var is_mob := GameData.is_mobile_device()
+	var pool_sz := 3 if is_mob else 6
 	for i in range(pool_sz):
 		var gp := GPUParticles3D.new()
 		gp.one_shot = true
 		gp.explosiveness = 0.92
-		gp.amount = 16 if GameData.is_mobile_device() else 24
-		gp.lifetime = 0.65
+		gp.amount = 10 if is_mob else 22
+		gp.lifetime = 0.60
 		gp.emitting = false
 		var pm := ParticleProcessMaterial.new()
 		pm.direction = Vector3(0, 1, 0)
@@ -232,7 +269,7 @@ func _spawn_burst(pos: Vector3, scale_mult: float = 1.0) -> void:
 func _init_confetti() -> void:
 	"""3D Blender Star Confetti Shower for the Victory Podium!"""
 	_confetti_particles = GPUParticles3D.new()
-	_confetti_particles.amount = 48 if GameData.is_mobile_device() else 84
+	_confetti_particles.amount = 32 if GameData.is_mobile_device() else 76
 	_confetti_particles.lifetime = 3.2
 	_confetti_particles.emitting = false
 	var pm := ParticleProcessMaterial.new()
@@ -522,12 +559,31 @@ func _process(delta: float) -> void:
 	if state == State.PAUSED:
 		return
 
+	# Adaptive 3D resolution guard on real mobile tablets (keeps 2D HUD razor-sharp 1920x1200!)
+	if GameData.is_mobile_device() and state == State.RACING and not _benchmark_mode and not _screenshot_mode:
+		_adaptive_dt_sum += raw_dt
+		_adaptive_frames += 1
+		if _adaptive_dt_sum >= 1.5 and _adaptive_frames >= 15:
+			var avg_ms := (_adaptive_dt_sum / float(_adaptive_frames)) * 1000.0
+			var target_sc := _adaptive_scale
+			if avg_ms > 18.2:
+				target_sc = maxf(0.60, _adaptive_scale - 0.04)
+			elif avg_ms < 13.5:
+				target_sc = minf(0.76, _adaptive_scale + 0.02)
+			if absf(target_sc - _adaptive_scale) >= 0.015:
+				_adaptive_scale = target_sc
+				get_viewport().scaling_3d_scale = _adaptive_scale
+			_adaptive_dt_sum = 0.0
+			_adaptive_frames = 0
+
 	var focus_prog := 0.0
+	var cam_clear_pos := Vector3.INF
 	if state == State.PODIUM:
 		focus_prog = course.track_length
 	elif state == State.RACING or state == State.FINISH_COAST or state == State.COUNTDOWN:
 		focus_prog = player_fairy.progress
-	course.update_animations(dt, _elapsed, focus_prog, true)
+		cam_clear_pos = cam.global_position
+	course.update_animations(dt, _elapsed, focus_prog, true, cam_clear_pos)
 
 	match state:
 		State.START:
@@ -892,12 +948,15 @@ func _print_benchmark_report() -> void:
 	var avg_fps := float(n) / maxf(total, 0.001)
 	var p95_ms := arr[mini(n - 1, int(float(n) * 0.95))] * 1000.0
 	var p95_fps := 1000.0 / maxf(p95_ms, 0.001)
+	var p99_ms := arr[mini(n - 1, int(float(n) * 0.99))] * 1000.0
+	var p99_fps := 1000.0 / maxf(p99_ms, 0.001)
 	var dc := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	var prims := int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
-	print("=== WOLKENRACE BENCHMARK SUMMARY ===")
+	print("=== WOLKENRACE BENCHMARK SUMMARY (%s) ===" % ("MOBILE PROFILE" if GameData.is_mobile_device() else "DESKTOP PROFILE"))
 	print("Frames measured: %d (all 3 courses)" % n)
 	print("Average FPS: %.1f (%.2f ms/frame)" % [avg_fps, avg_ms])
 	print("P95 (worst 5%%) FPS: %.1f (%.2f ms/frame)" % [p95_fps, p95_ms])
+	print("P99 (worst 1%%) FPS: %.1f (%.2f ms/frame)" % [p99_fps, p99_ms])
 	print("Draw calls: %d | Primitives: %d" % [dc, prims])
 	print("Target >= 30 FPS: %s" % ("PASS" if p95_fps >= 30.0 else "FAIL"))
 

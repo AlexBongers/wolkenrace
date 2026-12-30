@@ -164,9 +164,11 @@ var trophies: Array = [false, false, false]
 var best_times: Array = [0.0, 0.0, 0.0]
 var total_wins: int = 0
 
+static var force_mobile_profile: bool = false
+
 
 static func is_mobile_device() -> bool:
-	return OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("mobile")
+	return force_mobile_profile or OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("mobile")
 
 
 static func fairy_display_name(fairy_id: String) -> String:

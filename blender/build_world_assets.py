@@ -37,8 +37,8 @@ from build_fairies import map_obj_to_atlas_col, create_curve_tube
 
 
 def _world_mats():
-    """Shared calibrated PBR materials (no nuclear emission whiteouts!)."""
-    pal_img = build_world_palette_texture(512)
+    """Shared calibrated PBR materials (compact 128x128 gradient atlas -> 16x less VRAM on mobile!)."""
+    pal_img = build_world_palette_texture(128)
     m_pal = make_textured_material("WorldPalMat", pal_img, roughness=0.66, specular=0.16)
     m_pal_glow = make_textured_material("WorldPalGlowMat", pal_img, roughness=0.34, emission_image=pal_img, emission_strength=0.24, specular=0.30)
     m_gold = make_material("WorldGold", "#FFD240", roughness=0.22, metallic=0.60, emission_hex="#FFB418", emission_strength=0.22)
@@ -66,8 +66,8 @@ def build_cloud_platform():
     reset_scene()
     m_pal, _, _, _, _ = _world_mats()
     parts = [
-        create_uv_sphere("Top", radius=3.25, segments=16, rings=10, scale=(1.26, 1.06, 0.36), location=(0.0, 0.0, -0.78), mat=m_pal),
-        create_uv_sphere("TopCrown", radius=2.15, segments=14, rings=8, scale=(1.15, 0.95, 0.42), location=(-0.35, 0.25, -0.58), mat=m_pal),
+        create_uv_sphere("Top", radius=3.25, segments=12, rings=8, scale=(1.26, 1.06, 0.36), location=(0.0, 0.0, -0.78), mat=m_pal),
+        create_uv_sphere("TopCrown", radius=2.15, segments=10, rings=6, scale=(1.15, 0.95, 0.42), location=(-0.35, 0.25, -0.58), mat=m_pal),
     ]
     for i, (x, y, z, r, sc) in enumerate((
         ( 2.85,  1.25, -0.92, 1.72, (1.12, 1.02, 0.68)),
@@ -80,7 +80,7 @@ def build_cloud_platform():
         (-3.55, -0.10, -1.10, 1.46, (1.04, 1.06, 0.64)),
         ( 0.00,  0.00, -1.65, 2.55, (1.28, 1.08, 0.56)),
     )):
-        parts.append(create_uv_sphere(f"P_{i}", radius=r, segments=12, rings=8, scale=sc, location=(x, y, z), mat=m_pal))
+        parts.append(create_uv_sphere(f"P_{i}", radius=r, segments=9, rings=6, scale=sc, location=(x, y, z), mat=m_pal))
     obj = join_children_to_mesh(parts, "CloudPlatform", pivot=(0.0, 0.0, 0.0))
     map_obj_to_atlas_col(obj, 0)
     max_z = max(v.co.z for v in obj.data.vertices)
@@ -94,23 +94,23 @@ def build_cloud_platform():
 def build_cloud_boost():
     reset_scene()
     m_pal, _, m_gold, m_star_glow, _ = _world_mats()
-    cloud_parts = [create_uv_sphere("BT", radius=3.35, segments=16, rings=10, scale=(1.26, 1.16, 0.34), location=(0.0, 0.0, -0.80), mat=m_pal)]
+    cloud_parts = [create_uv_sphere("BT", radius=3.35, segments=12, rings=8, scale=(1.26, 1.16, 0.34), location=(0.0, 0.0, -0.80), mat=m_pal)]
     for i in range(8):
         ang = 2.0 * math.pi * i / 8.0
         r_var = 1.62 + 0.14 * math.sin(i * 1.9)
-        cloud_parts.append(create_uv_sphere(f"BP_{i}", radius=r_var, segments=12, rings=8, scale=(1.1, 1.1, 0.64), location=(3.15 * math.cos(ang), 2.85 * math.sin(ang), -0.94), mat=m_pal))
-    cloud_parts.append(create_uv_sphere("BB", radius=2.75, segments=12, rings=8, scale=(1.26, 1.16, 0.54), location=(0.0, 0.0, -1.65), mat=m_pal))
+        cloud_parts.append(create_uv_sphere(f"BP_{i}", radius=r_var, segments=9, rings=6, scale=(1.1, 1.1, 0.64), location=(3.15 * math.cos(ang), 2.85 * math.sin(ang), -0.94), mat=m_pal))
+    cloud_parts.append(create_uv_sphere("BB", radius=2.75, segments=9, rings=6, scale=(1.26, 1.16, 0.54), location=(0.0, 0.0, -1.65), mat=m_pal))
     c_mesh = join_children_to_mesh(cloud_parts, "BoostCloudBody", pivot=(0.0, 0.0, 0.0))
     map_obj_to_atlas_col(c_mesh, 1)  # Warm golden-apricot turbo cloud!
 
     orn_parts = [c_mesh]
-    orn_parts.append(create_torus("BHalo", major_radius=3.22, minor_radius=0.18, major_seg=26, minor_seg=8, location=(0.0, 0.0, -0.16), scale=(1.08, 1.0, 1.0), mat=m_gold))
-    orn_parts.append(create_torus("BHaloInner", major_radius=2.86, minor_radius=0.08, major_seg=24, minor_seg=6, location=(0.0, 0.0, -0.06), scale=(1.06, 1.0, 1.0), mat=m_star_glow))
+    orn_parts.append(create_torus("BHalo", major_radius=3.22, minor_radius=0.18, major_seg=20, minor_seg=6, location=(0.0, 0.0, -0.16), scale=(1.08, 1.0, 1.0), mat=m_gold))
+    orn_parts.append(create_torus("BHaloInner", major_radius=2.86, minor_radius=0.08, major_seg=18, minor_seg=5, location=(0.0, 0.0, -0.06), scale=(1.06, 1.0, 1.0), mat=m_star_glow))
     # Crisp forward-pointing launch chevrons (pointing along -Y/+Y track flow)
     for idx, y_off in enumerate((-1.25, 0.0, 1.25)):
         m_c = m_star_glow if idx == 1 else m_gold
         for sx in (-1.0, 1.0):
-            orn_parts.append(create_cylinder(f"Chev_{idx}_{sx}", radius1=0.18, radius2=0.14, depth=1.60, segments=8, location=(0.58 * sx, y_off + 0.25, 0.26), rotation=(math.radians(90), 0.0, math.radians(-42 * sx)), mat=m_c))
+            orn_parts.append(create_cylinder(f"Chev_{idx}_{sx}", radius1=0.18, radius2=0.14, depth=1.60, segments=6, location=(0.58 * sx, y_off + 0.25, 0.26), rotation=(math.radians(90), 0.0, math.radians(-42 * sx)), mat=m_c))
     for sx in (-1.0, 1.0):
         orn_parts.append(create_star_3d(f"BSt_{sx}", outer_r=0.52, inner_r=0.22, thickness=0.18, location=(3.68 * sx, 0.0, 0.22), rotation=(math.radians(90), 0.0, 0.0), mat=m_star_glow))
     _export_lean(orn_parts, "CloudBoost", "cloud_boost.glb", ground_top_z=0.18)
@@ -119,12 +119,12 @@ def build_cloud_boost():
 def build_cloud_wide():
     reset_scene()
     m_pal, _, _, _, _ = _world_mats()
-    parts = [create_uv_sphere("WM", radius=6.8, segments=18, rings=12, scale=(1.35, 1.05, 0.28), location=(0.0, 0.0, -1.65), mat=m_pal)]
+    parts = [create_uv_sphere("WM", radius=6.8, segments=14, rings=9, scale=(1.35, 1.05, 0.28), location=(0.0, 0.0, -1.65), mat=m_pal)]
     for i in range(10):
         ang = 2.0 * math.pi * i / 10.0
         r = 2.6 + 0.45 * math.sin(i * 2.1)
-        parts.append(create_uv_sphere(f"WP_{i}", radius=r, segments=12, rings=8, scale=(1.16, 1.06, 0.62), location=(7.8 * math.cos(ang), 6.0 * math.sin(ang), -1.75), mat=m_pal))
-    parts.append(create_uv_sphere("WB", radius=6.2, segments=12, rings=8, scale=(1.30, 1.0, 0.48), location=(0.0, 0.0, -3.1), mat=m_pal))
+        parts.append(create_uv_sphere(f"WP_{i}", radius=r, segments=9, rings=6, scale=(1.16, 1.06, 0.62), location=(7.8 * math.cos(ang), 6.0 * math.sin(ang), -1.75), mat=m_pal))
+    parts.append(create_uv_sphere("WB", radius=6.2, segments=10, rings=6, scale=(1.30, 1.0, 0.48), location=(0.0, 0.0, -3.1), mat=m_pal))
     obj = join_children_to_mesh(parts, "CloudWide", pivot=(0.0, 0.0, 0.0))
     map_obj_to_atlas_col(obj, 0)
     max_z = max(v.co.z for v in obj.data.vertices)
@@ -136,14 +136,14 @@ def build_cloud_wide():
 
 
 def build_cloud_puff():
-    """Ultra-lean stylized cumulus puff for MultiMesh parallax."""
+    """Ultra-lean ~200-tri stylized cumulus puff for 120x MultiMesh parallax on Adreno 619!"""
     reset_scene()
     m_pal, _, _, _, _ = _world_mats()
     parts = [
-        create_uv_sphere("P0", radius=1.58, segments=10, rings=7, scale=(1.22, 1.0, 0.74), location=(0.0, 0.0, 0.05), mat=m_pal),
-        create_uv_sphere("P1", radius=1.18, segments=8, rings=6, scale=(1.12, 1.0, 0.74), location=(1.38, 0.14, -0.18), mat=m_pal),
-        create_uv_sphere("P2", radius=1.12, segments=8, rings=6, scale=(1.12, 1.0, 0.74), location=(-1.32, -0.10, -0.22), mat=m_pal),
-        create_uv_sphere("P3", radius=1.02, segments=8, rings=5, scale=(1.22, 1.0, 0.60), location=(0.10, 0.46, -0.34), mat=m_pal),
+        create_uv_sphere("P0", radius=1.58, segments=8, rings=5, scale=(1.22, 1.0, 0.74), location=(0.0, 0.0, 0.05), mat=m_pal),
+        create_uv_sphere("P1", radius=1.18, segments=7, rings=4, scale=(1.12, 1.0, 0.74), location=(1.38, 0.14, -0.18), mat=m_pal),
+        create_uv_sphere("P2", radius=1.12, segments=7, rings=4, scale=(1.12, 1.0, 0.74), location=(-1.32, -0.10, -0.22), mat=m_pal),
+        create_uv_sphere("P3", radius=1.02, segments=7, rings=4, scale=(1.22, 1.0, 0.60), location=(0.10, 0.46, -0.34), mat=m_pal),
     ]
     obj = join_children_to_mesh(parts, "CloudPuff", pivot=(0.0, 0.0, 0.0))
     map_obj_to_atlas_col(obj, 0)
@@ -157,9 +157,9 @@ def build_ring_gold():
     reset_scene()
     _, _, m_gold, m_star_glow, _ = _world_mats()
     parts = [
-        create_torus("MainRing", major_radius=3.18, minor_radius=0.26, major_seg=30, minor_seg=10, rotation=(math.radians(90), 0.0, 0.0), mat=m_gold),
-        create_torus("OuterBead", major_radius=3.44, minor_radius=0.075, major_seg=28, minor_seg=7, rotation=(math.radians(90), 0.0, 0.0), mat=m_gold),
-        create_torus("InnerGlow", major_radius=2.86, minor_radius=0.095, major_seg=26, minor_seg=7, rotation=(math.radians(90), 0.0, 0.0), mat=m_star_glow),
+        create_torus("MainRing", major_radius=3.18, minor_radius=0.26, major_seg=22, minor_seg=7, rotation=(math.radians(90), 0.0, 0.0), mat=m_gold),
+        create_torus("OuterBead", major_radius=3.44, minor_radius=0.075, major_seg=20, minor_seg=5, rotation=(math.radians(90), 0.0, 0.0), mat=m_gold),
+        create_torus("InnerGlow", major_radius=2.86, minor_radius=0.095, major_seg=20, minor_seg=5, rotation=(math.radians(90), 0.0, 0.0), mat=m_star_glow),
     ]
     # Swept sculpted fairy mini-wings on both flanks
     for sx in (-1.0, 1.0):
@@ -183,13 +183,13 @@ def build_ring_rainbow():
     reset_scene()
     _, m_pal_glow, m_gold, m_star_glow, _ = _world_mats()
     parts = []
-    # Full 6-color concentric rainbow bands!
+    # Full 6-color concentric rainbow bands (lean mobile tessellation!)
     for idx, r_maj in enumerate((3.98, 3.82, 3.66, 3.50, 3.34, 3.18)):
-        t = create_torus(f"Band_{idx}", major_radius=r_maj, minor_radius=0.10, major_seg=28, minor_seg=7, rotation=(math.radians(90), 0.0, 0.0), mat=m_pal_glow)
+        t = create_torus(f"Band_{idx}", major_radius=r_maj, minor_radius=0.10, major_seg=20, minor_seg=5, rotation=(math.radians(90), 0.0, 0.0), mat=m_pal_glow)
         parts.append(map_obj_to_atlas_col(t, 2 + idx))
     # Golden inner & outer framing filigree rims
-    parts.append(create_torus("RBGoldOut", major_radius=4.10, minor_radius=0.08, major_seg=28, minor_seg=7, rotation=(math.radians(90), 0.0, 0.0), mat=m_gold))
-    parts.append(create_torus("RBGoldIn", major_radius=3.06, minor_radius=0.08, major_seg=28, minor_seg=7, rotation=(math.radians(90), 0.0, 0.0), mat=m_gold))
+    parts.append(create_torus("RBGoldOut", major_radius=4.10, minor_radius=0.08, major_seg=20, minor_seg=5, rotation=(math.radians(90), 0.0, 0.0), mat=m_gold))
+    parts.append(create_torus("RBGoldIn", major_radius=3.06, minor_radius=0.08, major_seg=20, minor_seg=5, rotation=(math.radians(90), 0.0, 0.0), mat=m_gold))
     for i in range(6):
         ang = 2.0 * math.pi * i / 6.0 + math.pi / 6.0
         parts.append(create_star_3d(f"RBSt_{i}", outer_r=0.54, inner_r=0.23, thickness=0.18, location=(4.34 * math.cos(ang), 0.0, 4.34 * math.sin(ang)), mat=m_star_glow))
@@ -197,13 +197,12 @@ def build_ring_rainbow():
 
 
 def build_star_collectible():
-    """Plump gleaming 3D golden sky-star pickup with golden orbital halo."""
+    """Plump gleaming 3D golden sky-star pickup (1 single material -> half the draw calls on mobile!)."""
     reset_scene()
-    _, _, m_gold, m_star_glow, _ = _world_mats()
+    _, _, _, m_star_glow, _ = _world_mats()
     parts = [
-        create_star_3d("PickupStar", outer_r=0.76, inner_r=0.35, thickness=0.38, mat=m_gold),
-        create_star_3d("PickupCore", outer_r=0.46, inner_r=0.22, thickness=0.42, mat=m_star_glow),
-        create_torus("PickupHalo", major_radius=0.92, minor_radius=0.055, major_seg=20, minor_seg=6, rotation=(math.radians(78), math.radians(16), 0.0), mat=m_star_glow),
+        create_star_3d("PickupStar", outer_r=0.78, inner_r=0.35, thickness=0.38, mat=m_star_glow),
+        create_torus("PickupHalo", major_radius=0.92, minor_radius=0.055, major_seg=18, minor_seg=5, rotation=(math.radians(78), math.radians(16), 0.0), mat=m_star_glow),
     ]
     _export_lean(parts, "StarCollectible", "star_collectible.glb")
 
@@ -230,8 +229,8 @@ def build_finish_arch():
 
     for b_idx in range(6):
         arch_r = 7.2 + (b_idx - 2.5) * 0.44
-        pts = [(arch_r * math.cos(math.pi * s / 16.0), 0.0, 5.2 + arch_r * math.sin(math.pi * s / 16.0) * 0.88, 0.25) for s in range(17)]
-        parts.append(create_curve_tube(f"ArchBand_{b_idx}", pts, mat=m_pal_glow, ring_segs=6, curve_res=2, atlas_col=2 + b_idx))
+        pts = [(arch_r * math.cos(math.pi * s / 12.0), 0.0, 5.2 + arch_r * math.sin(math.pi * s / 12.0) * 0.88, 0.25) for s in range(13)]
+        parts.append(create_curve_tube(f"ArchBand_{b_idx}", pts, mat=m_pal_glow, ring_segs=5, curve_res=1, atlas_col=2 + b_idx))
 
     parts.append(create_star_3d("ApexStar", outer_r=1.82, inner_r=0.78, thickness=0.48, location=(0.0, 0.0, 13.1), mat=m_star_glow))
     for i in range(9):
@@ -349,8 +348,8 @@ def build_sky_rainbow():
     parts = []
     for b in range(6):
         r = 68.0 + b * 2.8
-        pts = [(r * math.cos(math.pi * s / 18.0), 0.0, r * math.sin(math.pi * s / 18.0) * 0.85, 1.55) for s in range(19)]
-        parts.append(create_curve_tube(f"SkyRB_{b}", pts, mat=m_pal_glow, ring_segs=6, curve_res=2, atlas_col=2 + b))
+        pts = [(r * math.cos(math.pi * s / 14.0), 0.0, r * math.sin(math.pi * s / 14.0) * 0.85, 1.55) for s in range(15)]
+        parts.append(create_curve_tube(f"SkyRB_{b}", pts, mat=m_pal_glow, ring_segs=5, curve_res=1, atlas_col=2 + b))
     for sx in (-1.0, 1.0):
         for i, (dx, dy, dz, rr) in enumerate(((0, 0, 0, 13.5), (9 * sx, 2, -2, 10.0), (-8 * sx, -2, -2, 10.5))):
             c = create_uv_sphere(f"RBCld_{sx}_{i}", radius=rr, segments=10, rings=7, scale=(1.2, 1.0, 0.72), location=(75.0 * sx + dx, dy, dz), mat=m_pal)

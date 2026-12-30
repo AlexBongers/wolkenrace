@@ -100,8 +100,8 @@ def _paint_star_mask(u: np.ndarray, v: np.ndarray, cx: float, cy: float, r_out: 
     return 1.0 - _smoothstep(r_bound * 0.88, r_bound * 1.05, dist)
 
 
-def build_face_texture(variant: str, size: int = 1024) -> bpy.types.Image:
-    """Adorable warm Pixar/Nintendo storybook fairy face (1024x1024) with vibrant jewel eyes."""
+def build_face_texture(variant: str, size: int = 512) -> bpy.types.Image:
+    """Adorable warm Pixar/Nintendo storybook fairy face (512x512 — crisp & mobile VRAM-lean!)."""
     is_star = (variant == "star")
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     u = xx / (size - 1)
@@ -234,8 +234,8 @@ def build_face_texture(variant: str, size: int = 1024) -> bpy.types.Image:
     return _to_blender_image(f"FaceTex_{variant}", canvas)
 
 
-def build_wing_texture(variant: str, size: int = 1024) -> bpy.types.Image:
-    """Jewel-toned 1024x1024 iridescent stained-glass fairy wing texture."""
+def build_wing_texture(variant: str, size: int = 512) -> bpy.types.Image:
+    """Jewel-toned 512x512 iridescent stained-glass fairy wing texture (4x less VRAM on mobile!)."""
     is_star = (variant == "star")
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     u = xx / (size - 1)
@@ -306,7 +306,7 @@ def build_wing_texture(variant: str, size: int = 1024) -> bpy.types.Image:
     return _to_blender_image(f"WingTex_{variant}", canvas)
 
 
-def build_outfit_atlas(variant: str, size: int = 512) -> bpy.types.Image:
+def build_outfit_atlas(variant: str, size: int = 256) -> bpy.types.Image:
     """Lean 8-column silk gradient outfit atlas (1 draw call for entire dress, petals, sleeves, bow, slippers & skin!)."""
     is_star = (variant == "star")
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
@@ -369,7 +369,7 @@ def build_outfit_atlas(variant: str, size: int = 512) -> bpy.types.Image:
     return _to_blender_image(f"OutfitAtlas_{variant}", canvas)
 
 
-def build_hair_texture(variant: str, size: int = 512) -> bpy.types.Image:
+def build_hair_texture(variant: str, size: int = 256) -> bpy.types.Image:
     """Rich spun-gold (Sterrenvleugels) & berry-rose-to-orchid (Regenboogvleugels) silky hair."""
     is_star = (variant == "star")
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
@@ -399,7 +399,7 @@ def build_hair_texture(variant: str, size: int = 512) -> bpy.types.Image:
     return _to_blender_image(f"HairTex_{variant}", canvas)
 
 
-def build_world_palette_texture(size: int = 512) -> bpy.types.Image:
+def build_world_palette_texture(size: int = 128) -> bpy.types.Image:
     """Balanced 8-column storybook world atlas (non-clipping fluffy clouds + rich jewel rainbow hues!).
     Column layout:
       col 0: Fluffy cumulus cloud (soft periwinkle-sky belly -> warm sunlit cream top, max 0.94 to prevent whiteout!)

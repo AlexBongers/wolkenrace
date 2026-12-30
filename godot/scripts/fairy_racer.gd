@@ -121,10 +121,10 @@ func _rebuild_visuals() -> void:
 	_wing_left = _find_node_by_name(_model_root, "WingLeft")
 	_wing_right = _find_node_by_name(_model_root, "WingRight")
 
-	# Dynamic Shader-Powered Silk Flight Ribbon Trail
+	# Dynamic Shader-Powered Silk Flight Ribbon Trail (leaner ring buffer on mobile!)
 	_trail = RibbonTrail.new()
 	_trail.is_rainbow = (fairy_type == GameData.FAIRY_RAINBOW)
-	_trail.max_points = 24 if GameData.is_mobile_device() else 32
+	_trail.max_points = 18 if GameData.is_mobile_device() else 30
 	_trail.base_width = 0.62
 	add_child(_trail)
 
@@ -148,8 +148,8 @@ func _rebuild_visuals() -> void:
 
 	# Fairy Dust Trail using genuine 20-tri Blender 3D Star Mesh (sky_star.glb!)
 	_sparkle_particles = GPUParticles3D.new()
-	_sparkle_particles.amount = 14 if GameData.is_mobile_device() else 24
-	_sparkle_particles.lifetime = 0.65
+	_sparkle_particles.amount = 10 if GameData.is_mobile_device() else 22
+	_sparkle_particles.lifetime = 0.62
 	_sparkle_particles.local_coords = false
 	var pmat := ParticleProcessMaterial.new()
 	pmat.direction = Vector3(0, 0, 1)
@@ -469,23 +469,23 @@ func _check_clouds_and_shadow(course: CourseBuilder) -> void:
 	var shadow_pos := Vector3.ZERO
 
 	for i in range(course.clouds.size()):
-		var c: Dictionary = course.clouds[i]
-		var dp := absf(progress - float(c["progress"]))
+		var c := course.clouds[i]
+		var dp := absf(progress - c.progress)
 		if dp > 12.0:
 			continue
-		var dl := absf(lateral - float(c["lateral"]))
-		var rad := float(c["radius"])
+		var dl := absf(lateral - c.lateral)
+		var rad := c.radius
 		var horiz := sqrt(dp * dp * 0.65 + dl * dl)
 		if horiz < rad:
-			var calt := float(c["altitude"])
-			var ctop_world_y := (c["base_pos"] as Vector3).y + 0.14
+			var calt := c.altitude
+			var ctop_world_y := c.base_pos.y + 0.14
 			if altitude >= calt - 1.2 and ctop_world_y > best_shadow_y:
 				best_shadow_y = ctop_world_y
 				has_shadow = true
 				shadow_pos = Vector3(global_position.x, ctop_world_y, global_position.z)
 
 			if _cloud_cooldown <= 0.0 and altitude <= calt + 1.38 and altitude >= calt - 1.25 and vel_alt <= 3.5:
-				var is_boost := bool(c["is_boost"])
+				var is_boost := c.is_boost
 				altitude = calt + 1.40
 				vel_alt = 13.0 if is_boost else 9.4
 				cloud_chain += 1
@@ -509,18 +509,17 @@ func _check_clouds_and_shadow(course: CourseBuilder) -> void:
 
 
 func _check_rings(course: CourseBuilder) -> void:
-	var key := "passed_ai" if is_ai else "passed_player"
 	for i in range(course.rings.size()):
-		var r: Dictionary = course.rings[i]
-		if bool(r[key]):
+		var r := course.rings[i]
+		if (r.passed_ai if is_ai else r.passed_player):
 			continue
-		if absf(progress - float(r["progress"])) > 4.4:
+		if absf(progress - r.progress) > 4.4:
 			continue
-		var d_lat := lateral - float(r["lateral"])
-		var d_alt := altitude - float(r["altitude"])
-		var rad := float(r["radius"])
+		var d_lat := lateral - r.lateral
+		var d_alt := altitude - r.altitude
+		var rad := r.radius
 		if d_lat * d_lat + d_alt * d_alt <= rad * rad:
-			var is_rb := bool(r["is_rainbow"])
+			var is_rb := r.is_rainbow
 			combo_count += 1
 			max_combo = maxi(max_combo, combo_count)
 			combo_timer = 5.4
@@ -530,21 +529,19 @@ func _check_rings(course: CourseBuilder) -> void:
 			boost_energy = minf(1.0, boost_energy + (0.78 if is_rb else 0.45))
 			_flap_burst = 1.0
 			course.trigger_ring_flash(i, not is_ai)
-			ring_passed.emit(self, is_rb, combo_count, r["pos"])
+			ring_passed.emit(self, is_rb, combo_count, r.pos)
 
 
 func _check_stars(course: CourseBuilder, delta: float) -> void:
 	var fairy_pos := global_position
 	for i in range(course.stars.size()):
-		var s: Dictionary = course.stars[i]
-		if bool(s["collected"]):
+		var s := course.stars[i]
+		if s.collected:
 			continue
-		var dp := absf(progress - float(s["progress"]))
-		if dp > 9.0:
+		if absf(progress - s.progress) > 9.0:
 			continue
-		var snode: Node3D = s["node"]
+		var snode := s.node
 		var dist_sq := snode.global_position.distance_squared_to(fairy_pos)
-		# Gentle magnetic pull when flying nearby so star pickups feel joyous & forgiving!
 		if dist_sq < 42.0 and dist_sq > 10.5:
 			snode.global_position = snode.global_position.lerp(fairy_pos, _exp_alpha(12.0, delta))
 		if dist_sq <= 11.5:
@@ -559,13 +556,13 @@ func _check_stars(course: CourseBuilder, delta: float) -> void:
 
 func _find_assist_altitude(course: CourseBuilder) -> float:
 	for r in course.rings:
-		var d := float(r["progress"]) - progress
-		if d > 4.0 and d < 46.0 and absf(float(r["lateral"]) - lateral) < 7.5:
-			return float(r["altitude"])
+		var d := r.progress - progress
+		if d > 4.0 and d < 46.0 and absf(r.lateral - lateral) < 7.5:
+			return r.altitude
 	for c in course.clouds:
-		var d := float(c["progress"]) - progress
-		if d > 4.0 and d < 36.0 and absf(float(c["lateral"]) - lateral) < 6.0:
-			return float(c["altitude"]) + 1.0
+		var d := c.progress - progress
+		if d > 4.0 and d < 36.0 and absf(c.lateral - lateral) < 6.0:
+			return c.altitude + 1.0
 	return 2.4
 
 
@@ -576,25 +573,25 @@ func _compute_ai_steering(course: CourseBuilder, diff_cfg: Dictionary, elapsed: 
 	var t_alt := 2.4
 
 	for idx in range(course.rings.size()):
-		var r: Dictionary = course.rings[idx]
-		var d := float(r["progress"]) - progress
+		var r := course.rings[idx]
+		var d := r.progress - progress
 		if d > 2.0 and d < 62.0:
 			var h := fmod(absf(sin(float(idx * 17 + _ai_miss_seed) * 12.9898) * 43758.5453), 1.0)
 			if h < skill:
-				t_lat = float(r["lateral"]) + sin(elapsed * 1.8) * 0.85
-				t_alt = float(r["altitude"])
+				t_lat = r.lateral + sin(elapsed * 1.8) * 0.85
+				t_alt = r.altitude
 			else:
-				t_lat = float(r["lateral"]) + (4.2 if idx % 2 == 0 else -4.2)
-				t_alt = float(r["altitude"]) - 1.2
+				t_lat = r.lateral + (4.2 if idx % 2 == 0 else -4.2)
+				t_alt = r.altitude - 1.2
 			found = true
 			break
 
 	if not found:
 		for c in course.clouds:
-			var d := float(c["progress"]) - progress
+			var d := c.progress - progress
 			if d > 2.0 and d < 48.0:
-				t_lat = float(c["lateral"])
-				t_alt = float(c["altitude"]) + 0.8
+				t_lat = c.lateral
+				t_alt = c.altitude + 0.8
 				break
 
 	var ai_alpha := _exp_alpha(8.5, delta)

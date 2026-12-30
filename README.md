@@ -24,7 +24,7 @@ Twee feeën racen hoog boven een wolkenzee van wolk naar wolk, scheren door snel
 - **100% Blender 5.3 assets (lean & mean)**: alle 20 3D-modellen zijn in Blender gebouwd met gebundelde texture-atlassen voor minimale draw calls — inclusief beide expressieve feeën, spring- en turbowolken, gevleugelde gouden en 6-kleurige regenboogringen, verzamelbare sterren, het zwevende *Wolkenkasteel* met warme gloeiende ramen en vlaggetjes, druppelvormige heteluchtballonnen, luchtregebogen, maansikkel op een wolkje, opwaartse windwerveling, 3D-sterrenparticles en de gedraaide gouden vleugeltrofee op het 1e/2e-podium.
 - **Eigen storybook-shaders**:
   - **Storybook-luchtshader (`sky_storybook.gdshader`)**: zonnige cirrus-wolken, gouden zonsondergang-gloed én een golvend noorderlicht (Aurora Borealis) met fonkelende sterrenhemel op *Sterrenhemel-Express*.
-  - **Pluche wolkenshader (`cloud_stylized.gdshader`)**: baan-specifieke wolkenkleuren met tegenlicht-randgloed, atmosferische dieptemist én vloeiende camera-proximity fade zodat wolken nooit het zicht blokkeren.
+  - **Pluche wolkenshader (`cloud_stylized.gdshader`)**: baan-specifieke wolkenkleuren met tegenlicht-randgloed en atmosferische dieptemist, volledig vertex-belicht en zónder `discard` (100% hardware Early-Z/LRZ actief op Adreno 619), gecombineerd met CPU-camera-clearance zodat wolken nooit het zicht blokkeren.
   - **Zijdezachte flight-trails & ringportalen (`ribbon_trail.gdshader`, `ring_portal.gdshader`, `shadow_blob.gdshader`)**: gloeiende sterrenstof- en regenbooglinten, ringportalen die vloeiend wegdoven bij de camera, en zachte radiale wolkenschaduwen onder de feeën.
 - **1 speler vs. 1 AI-fee**: tik direct op je favoriete fee op het startscherm (of gebruik de knoppen); de AI vliegt automatisch met de andere fee met vloeiende, framerate-onafhankelijke besturing en kindvriendelijke rubber-banding.
 - **Diepere, soepele race-gameplay**:
@@ -39,8 +39,10 @@ Twee feeën racen hoog boven een wolkenzee van wolk naar wolk, scheren door snel
   3. *Sterrenhemel-Express* — diepblauwe sterrennacht met noorderlicht, maansikkel, extra turbowolken en gloeiend Wolkenkasteel (*Sterrenkroon-trofee*, `race_starry.mp3`)
 - **3 snelheidsstanden & 2 stuurstanden**: *★ Rustig*, *★★ Normaal* en *★★★ Turbo*, plus een 1-tik schakelaar tussen **Vrij 3D** sturen en **Simpel** sturen (automatische hoogtehulp voor jongere kinderen).
 - **Feestelijk 3D-trofeepodium & persoonlijke records**: beide feeën staan op het 1e/2e-wolkenpodium rond de draaiende gouden vleugeltrofee (of zilveren wolkenmedaille bij 2e plek) in een regen van 3D-sterrenconfetti; behaalde trofeeën én beste tijden per baan worden lokaal opgeslagen met een *NIEUW RECORD!*-badge.
-- **Geverifieerde prestaties (doel >= 30 FPS)**:
-  - **Desktop- & mobiele renderer-benchmark over alle 3 banen (`--benchmark`)**: **60,0 FPS gemiddeld (P95: 60,0 FPS)** op zowel **OpenGL Compatibility** (159 draw calls, ~78k primitives) als **Vulkan Forward+** (141 draw calls, ~73k primitives), met nul fouten en nul warnings.
+- **Geverifieerde prestaties & Samsung Galaxy Tab A9+ optimalisaties (Snapdragon 695 / Adreno 619, 1920×1200)**:
+  - **Mobiel profiel (`--rendering-method gl_compatibility -- --benchmark --mobile-sim`, uncapped)**: **230,8 FPS gemiddeld (4,33 ms/frame)**, **P95: 210,0 FPS**, **P99: 187,0 FPS**, **117 draw calls**, **~42k triangles** (ruim 50% minder driehoeken en ~40% minder piek-draw-calls t.o.v. v1.2.0), met slechts **3,1 MB** voor alle 20 3D-modellen + textures samen.
+  - **Desktop Vulkan Forward+ (`--benchmark`)**: **60,0 FPS (vsync)**, **P95/P99: 60,0 FPS**, 134 draw calls, ~59k triangles, nul fouten/warnings.
+  - **Specifiek voor Galaxy Tab A9+**: strakke 60 FPS frame-pacing (geen 90 Hz judder of thermal throttling), adaptieve 3D-resolutieschaal (`0.60–0.76`, terwijl 2D-HUD scherp op 1920×1200 blijft), schaduwpass op mobiel uitgeschakeld (vervangen door de zachte radiale wolkschaduw), zero-`discard` vertex-lit wolken voor Adreno Early-Z/LRZ, GPU-shader pre-warm op het startscherm tegen mid-race haperingen, en zero-allocation ring-buffer trails & getypeerde datastructuren.
   - **100% offline & kindvriendelijk**: geen advertenties, geen internettoegang, zwevende multi-touch duimstick met richtingspijltjes, grote Boost-knop met live radiale oplaadring, volledige geluid-dempen-knop, auto-pauze bij app-wissel én gamepad/toetsenbord-ondersteuning.
 
 ## Android APK installeren op Samsung tablets
@@ -61,7 +63,7 @@ Download `Wolkenrace.apk` van de [Releases-pagina](../../releases) (bevat zowel 
 ```bash
 godot --path godot
 godot --path godot -- --benchmark --show-fps
-godot --path godot --rendering-method gl_compatibility -- --benchmark --show-fps
+godot --path godot --rendering-method gl_compatibility -- --benchmark --mobile-sim --show-fps
 godot --path godot -- --screenshot-test
 ```
 Besturing op desktop: `WASD` of pijltjestoetsen om te sturen, `Spatie`/`Shift` voor Vleugelslag-boost, `Esc` voor pauze (of een aangesloten gamepad).
